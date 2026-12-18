@@ -647,7 +647,8 @@ class V11_DesviacionOntologica(RowValidator):
 #: V11_DesviacionOntologica no se incluye aquí porque requiere inyección
 #: de la ontología en el constructor.
 ROW_VALIDATORS: list[RowValidator] = [
-    V01_ModoPotencialVirtualExperienciador(),
+    # V-01 retirado: infería restricciones sobre experiencia a partir de etiquetas
+    # semióticas históricas, sin fundamento textual general.
     V02_FuenteNoIdentificadaConIntensidadAlta(),
     V04_AforicoConIntensidadAlta(),
     V05_AmbiforicaConIntensidadBaja(),
@@ -656,7 +657,7 @@ ROW_VALIDATORS: list[RowValidator] = [
 
 #: Lista de DiscursoValidators activos.
 DISCURSO_VALIDATORS: list[DiscursoValidator] = [
-    V08_ActorCoincideConEnunciador(),
+    # V-08 retirado: actor excluido de stage actors != experienciador.
     V09_EmocionDuplicadaMismoActorMismaFrase(),
-    V10_ModoPotencialConExperienciadorNoEnunciatario(),
+    # V-10 retirado: la no-realización no exige un destinatario.
 ]

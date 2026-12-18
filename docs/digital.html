@@ -18,7 +18,7 @@
   <header class="masthead">
     <h1 class="titulo"><a href="index.html">EmoParse</a></h1>
     <p class="bajada">Análisis semiótico de emociones en discursos</p>
-    <p class="sello"><span>v0.7.0</span><span>Beta</span><span>Licencia MIT</span></p>
+    <p class="sello"><span>v0.8.0</span><span>Beta</span><span>Licencia MIT</span></p>
   </header>
 
   <nav class="nav" aria-label="Navegación del sitio">
@@ -29,6 +29,7 @@
       <li><a href="pipeline.html">Cómo funciona</a></li>
       <li><a href="periodistico.html">Artículos</a></li>
       <li><a href="digital.html" aria-current="page">Posts y redes</a></li>
+      <li><a href="posicionamientos.html">Posicionamientos</a></li>
       <li><a href="tablero.html">El tablero</a></li>
       <li><a href="empezar.html">Empezar</a></li>
       <li><a href="comandos.html">Comandos</a></li>
@@ -203,10 +204,11 @@
 
     <figure>
       <div class="marco">
-        <img src="assets/img/05-hashtags.png" alt="Vista de etiquetas: el ranking de hashtags coloreado por la orientación de valor de su entorno, la distribución de funciones de cada uno, y el detalle de cada uso.">
+        <img src="assets/img/hashtags.png" alt="Página «Hashtags»: los más usados, con el color según la foria de los posts donde aparecen, y una tabla con las funciones de cada uno.">
       </div>
       <figcaption><span class="fnum">Figura 5.</span> Las etiquetas del corpus, con la distribución de
-      funciones de cada una y el detalle de cada aparición.</figcaption>
+      funciones de cada una. Las capturas de esta página usan un corpus de demostración, con cuentas
+      ficticias.</figcaption>
     </figure>
 
     <h2 id="usos"><span class="num">6</span>Para qué se usa cada marca</h2>
@@ -228,7 +230,7 @@
 
     <figure>
       <div class="marco">
-        <img src="assets/img/06-tecno.png" alt="Vista de marcas del dispositivo: distribución de etiquetas, menciones, enlaces, emojis y tecnografismos, con el uso de cada uno en su contexto.">
+        <img src="assets/img/marcas.png" alt="Página «Marcas del dispositivo»: una tabla que resume hashtags, menciones, enlaces, emojis y recursos gráficos, y un gráfico con sus usos.">
       </div>
       <figcaption><span class="fnum">Figura 6.</span> Distribución de las marcas del dispositivo y el
       uso de cada una en su contexto.</figcaption>
@@ -244,8 +246,9 @@
 
     <h2 id="redes"><span class="num">8</span>Las redes entre cuentas</h2>
 
-    <p>El análisis de redes corre después del análisis emocional y no usa modelos de lenguaje. Su
-    costo solo reside en las consultas a la plataforma.</p>
+    <p>El tablero calcula las redes al abrir la página, con los posts ya analizados. No usa modelos de
+    lenguaje. Hay dos excepciones: el seguimiento entre cuentas se consulta a la plataforma, y el
+    parecido de contenido se prepara una vez desde la consola.</p>
 
     <h3>Los grafos</h3>
 
@@ -280,24 +283,26 @@
     y parte la matriz en dos: lo que pasa puertas adentro de una comunidad y lo que pasa en el
     cruce entre comunidades.</p>
 
-    <h3>Agrupar por parecido</h3>
-
-    <p>Dos agrupamientos más no dependen de que el corpus sea de posts, así que también sirven para
-    corpus de discursos tradicionales. Uno agrupa las emociones reconstruidas por parecido entre sus componentes:
-    mismo tipo de experienciador, mismo tipo de emoción, misma clase de fuente. Permite encontrar qué
-    fragmentos del corpus cuentan, en ese sentido, la misma historia emocional. El otro agrupa los
-    textos por parecido de contenido.<a class="nref" href="#n4" id="r4">4</a></p>
-
     <figure>
       <div class="marco">
-        <img src="assets/img/07-red.png" alt="Vista de la red de emociones reconstruidas por similitud entre sus componentes, con los nodos coloreados por comunidad y la tabla de emociones centrales de cada comunidad.">
+        <img src="assets/img/interacciones.png" alt="Página «Interacciones»: una matriz que cruza la foria de un post con la de quien le responde, y una tabla de pares de cuentas.">
       </div>
-      <figcaption><span class="fnum">Figura 7.</span> Red de emociones reconstruidas
-      por similitud entre sus componentes, con las comunidades detectadas.</figcaption>
+      <figcaption><span class="fnum">Figura 7.</span> Con qué tono se contesta. Cada
+      celda cuenta las respuestas a posts de esa foria.</figcaption>
     </figure>
 
-    <p>Todo el análisis se explora en el tablero y se exporta a archivos abiertos, listos para
-    trabajar en programas especializados en redes.</p>
+    <h3>Agrupar por parecido</h3>
+
+    <p>Tres agrupamientos más no dependen de que el corpus sea de posts, así que también sirven para
+    corpus de discursos tradicionales. Uno agrupa las emociones reconstruidas por parecido entre sus componentes:
+    mismo tipo de experienciador, mismo tipo de emoción, misma clase de fuente. Permite encontrar qué
+    fragmentos del corpus cuentan, en ese sentido, la misma historia emocional. Otro agrupa los
+    textos por parecido de contenido.<a class="nref" href="#n4" id="r4">4</a> El tercero une a los
+    actores que valoran los mismos objetos de la misma manera, y necesita el análisis de
+    <a href="posicionamientos.html">posicionamientos</a>.</p>
+
+    <p>Las redes se exploran en el <a href="tablero.html#redes">tablero</a> y se exportan a archivos
+    abiertos, listos para trabajar en programas especializados.</p>
 
     <h2 id="corpus"><span class="num">9</span>Conseguir el corpus</h2>
 

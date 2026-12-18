@@ -187,6 +187,95 @@ def make_hilo_context_provider(
     )
 
 
+def make_summarizer_hilo_context_provider(
+    posts_repo: PostsRepository,
+    *,
+    max_parents: int = 2,
+    max_chars: int = 700,
+) -> ContextBlockProvider:
+    """Contexto por *ruta de respuesta* para resumir un solo post.
+
+    Conserva, cuando están capturados, el inicio de la conversación, hasta
+    dos antecesores directos y la publicación citada. Nunca recorre respuestas
+    hermanas ni reúne el hilo completo. El reparto de caracteres se calcula
+    después de identificar las piezas: el recorte jamás borra una pieza para
+    favorecer otra. El texto del propio post lo inyecta la stage aparte.
+    """
+    if max_parents < 0 or max_chars < 100:
+        raise ValueError("Parámetros de contexto de resumen fuera de rango")
+
+    def provider(codigo: str) -> str | None:
+        post = posts_repo.get_post(codigo)
+        if post is None:
+            return None
+        actual = post
+        vistos = {str(post["post_id"])}
+        padres: list[dict[str, Any]] = []
+        padre_perdido = False
+        while len(padres) < max_parents:
+            parent_id = actual.get("en_respuesta_a")
+            if not parent_id or str(parent_id) in vistos:
+                break
+            visto = posts_repo.get_post(str(parent_id))
+            if visto is None:
+                padre_perdido = True
+                break
+            padres.append(visto)
+            vistos.add(str(visto["post_id"]))
+            actual = visto
+
+        elementos: list[tuple[str, str]] = []
+        conv_id = str(post.get("conversacion_id") or "")
+        if conv_id and conv_id != str(post["post_id"]):
+            raiz = posts_repo.get_post(conv_id)
+            if raiz is not None:
+                elementos.append(("inicio", _format_post(raiz)))
+            else:
+                elementos.append(("inicio", "(publicación no capturada)"))
+
+        for indice, padre in reversed(list(enumerate(padres))):
+            if str(padre["post_id"]) == conv_id:
+                continue  # Ya figura como inicio, sin duplicación.
+            etiqueta = "responde_a" if indice == 0 else "antecesor"
+            elementos.append((etiqueta, _format_post(padre)))
+        if padre_perdido:
+            elementos.append(("antecesor", "(publicación no capturada)"))
+
+        cita_id = post.get("cita_a")
+        if cita_id:
+            citado = posts_repo.get_post(str(cita_id))
+            elementos.append(
+                ("cita", _format_post(citado) if citado else "(publicación no capturada)")
+            )
+
+        if not elementos:
+            return None
+        # Reserva el encabezado de cada componente antes de asignar contenido.
+        cupo = (
+            max_chars - sum(len(etiqueta) + 3 for etiqueta, _ in elementos) - (len(elementos) - 1)
+        )
+        if cupo < len(elementos):
+            return None
+        parte = cupo // len(elementos)
+        sobrante = cupo % len(elementos)
+        lineas: list[str] = []
+        for indice, (etiqueta, contenido) in enumerate(elementos):
+            limite = parte + (1 if indice < sobrante else 0)
+            recortado = contenido if len(contenido) <= limite else contenido[: limite - 1] + "…"
+            lineas.append(f"[{etiqueta}] {recortado}")
+        return "\n".join(lineas)
+
+    return ContextBlockProvider(
+        name="contexto_hilo",
+        target_column="contexto_hilo",
+        stages=("summarizer",),
+        token_budget=_tokens_for_chars(max_chars),
+        scope="discurso",
+        keep_tail=False,
+        render_fn=lambda codigo, _unit_idx: provider(codigo),
+    )
+
+
 def _posts_menciones_participantes(
     post: dict[str, Any],
     posts_repo: PostsRepository,
@@ -639,7 +728,7 @@ def _format_post_emociones(
                 continue
             exp = emo.get("experienciador", "?")
             tipo = emo.get("tipo_emocion", "?")
-            modo = emo.get("modo_existencia", "?")
+            modo = emo.get("estatuto_realizacion") or emo.get("modo_existencia", "?")
             partes.append(f"{exp} siente {tipo} ({modo})")
     if not partes:
         return None

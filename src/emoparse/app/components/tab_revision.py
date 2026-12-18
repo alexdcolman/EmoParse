@@ -17,6 +17,7 @@ import streamlit as st
 
 from emoparse.app import data as data_layer
 from emoparse.app import styles
+from emoparse.app.components._marcas import Tramo, marcar, ubicar
 from emoparse.app.revision_overlay import (
     OverlayCorruptError,
     RevisionOverlay,
@@ -94,9 +95,9 @@ def _render_input_metadata(header: dict[str, Any]) -> None:
         if not label or not value:
             continue
         rows.append(
-            "<dt style='margin:0;color:var(--text-dim);font-size:0.78rem;'>"
+            "<dt style='margin:0;color:var(--text-dim);font-size:0.92rem;'>"
             f"{label}</dt>"
-            "<dd style='margin:0;color:var(--text);font-size:0.86rem;"
+            "<dd style='margin:0;color:var(--text);font-size:0.98rem;"
             f"overflow-wrap:anywhere;'>{value}</dd>"
         )
     if not rows:
@@ -106,7 +107,7 @@ def _render_input_metadata(header: dict[str, Any]) -> None:
     suffix = f" · {genre_name}" if genre_name else ""
     st.markdown(
         "<div class='ep-card'>"
-        "<p style='margin:0 0 0.55rem;color:var(--accent);font-size:0.82rem;"
+        "<p style='margin:0 0 0.55rem;color:var(--accent);font-size:0.96rem;"
         f"font-weight:600;'>Datos propios del género{suffix}</p>"
         "<dl style='display:grid;grid-template-columns:minmax(7rem,0.3fr) 1fr;"
         "gap:0.35rem 0.8rem;margin:0;'>" + "".join(rows) + "</dl></div>",
@@ -168,19 +169,18 @@ def _toggle(label: str, key: str) -> bool:
 
 def render(db_path: Path) -> None:
     """Renderiza la tab de revisión y edición frase por frase."""
-    st.markdown("### Revisión frase por frase")
     st.markdown(
         """<style>
-        .ep-el{font-size:0.78rem;line-height:1.32;margin:0.05rem 0;}
-        .ep-el .sec{color:var(--dim);font-size:0.66rem;}
-        .ep-el .chip{color:var(--ok);font-size:0.66rem;}
-        .ep-el .just{display:block;color:var(--dim);font-size:0.66rem;
+        .ep-el{font-size:0.92rem;line-height:1.32;margin:0.05rem 0;}
+        .ep-el .sec{color:var(--dim);font-size:0.86rem;}
+        .ep-el .chip{color:var(--ok);font-size:0.86rem;}
+        .ep-el .just{display:block;color:var(--dim);font-size:0.86rem;
                      line-height:1.25;margin-top:0.05rem;font-style:italic;}
-        .ep-sec-h{margin:0.5rem 0 0.15rem;font-size:0.68rem;letter-spacing:0.06em;
+        .ep-sec-h{margin:0.5rem 0 0.15rem;font-size:0.86rem;letter-spacing:0.06em;
                   text-transform:uppercase;color:var(--text-dim);border-top:1px solid var(--border-soft);
                   padding-top:0.25rem;}
         div[data-testid="stButton"] button{padding:0 0.35rem;min-height:1.5rem;
-            line-height:1.2;font-size:0.72rem;}
+            line-height:1.2;font-size:0.86rem;}
         </style>""",
         unsafe_allow_html=True,
     )
@@ -232,7 +232,7 @@ def render(db_path: Path) -> None:
     st.markdown("<hr class='ep-divider'>", unsafe_allow_html=True)
 
     only_sug = st.toggle(
-        "🔎 Solo emociones marcadas por el juez sin resolver",
+        "Solo emociones marcadas por el juez sin resolver",
         key=f"rev_sugfilter_{codigo}",
         help="Incluye tanto las emociones con sugerencias de corrección "
         "pendientes como las que el juez marcó para revisar sin proponer "
@@ -259,7 +259,7 @@ def render(db_path: Path) -> None:
                 detalle += f", {n_sug_total} con sugerencia accionable"
             st.caption(detalle + ".")
         else:
-            st.caption("No hay emociones del juez sin resolver. 🎉")
+            st.caption("No hay emociones del juez sin resolver.")
     else:
         frases_list = [
             (fr, emos_by_frase.get(int(fr["unit_idx"]), [])) for _, fr in frases_sorted.iterrows()
@@ -300,7 +300,7 @@ def render(db_path: Path) -> None:
             st.button(
                 "◀",
                 key=f"rev_prev_{codigo}",
-                use_container_width=True,
+                width="stretch",
                 disabled=i_actual == 0,
                 help="Post anterior",
                 on_click=_nav_codigo,
@@ -310,7 +310,7 @@ def render(db_path: Path) -> None:
             st.button(
                 "▶",
                 key=f"rev_next_{codigo}",
-                use_container_width=True,
+                width="stretch",
                 disabled=i_actual >= len(codigos) - 1,
                 help="Post siguiente",
                 on_click=_nav_codigo,
@@ -372,8 +372,8 @@ def _render_header(ov: RevisionOverlay, codigo: str, header: dict[str, Any]) -> 
         f"<div class='ep-card ep-card-accent'>"
         f"<p style='margin:0;font-family:var(--font-serif);font-size:1.2rem;"
         f"color:var(--accent);'>{_esc(titulo)}</p>"
-        f"<p style='margin:0.2rem 0 0;color:var(--text-dim);font-size:0.82rem;"
-        f"font-family:DM Mono,monospace;'>{_esc(codigo)}"
+        f"<p style='margin:0.2rem 0 0;color:var(--text-dim);font-size:0.96rem;"
+        f"font-family:var(--font-sans);'>{_esc(codigo)}"
         + (f" · {_esc(header.get('fecha'))}" if header.get("fecha") else "")
         + (f" · enunciatarios: {_esc(enun_str)}" if enun_str else "")
         + "</p></div>",
@@ -460,6 +460,40 @@ def _emotion_needs_review(
     return juicio.get("coherente") is False
 
 
+def _con_marcas(frase: str, emociones: list[dict[str, Any]]) -> tuple[str, str]:
+    """Frase con las marcas de cada emoción y, aparte, las que no se pudieron ubicar.
+
+    Subraya quién siente y resalta la fuente, con el número de la emoción. La
+    posición no está guardada: se busca la marca literal.
+    """
+    tramos: list[Tramo] = []
+    faltan: list[str] = []
+    repetidas: list[str] = []
+    for em in emociones:
+        numero = int(em["emocion_idx"])
+        for campo, estilo in (("experienciador_marca", "u"), ("fuente_marca", "mark")):
+            marca = str(em.get(campo) or "").strip()
+            if not marca:
+                continue
+            lugares = ubicar(frase, marca)
+            if not lugares:
+                faltan.append(f"«{marca}» (#{numero})")
+                continue
+            if len(lugares) > 1:
+                repetidas.append(f"«{marca}» (#{numero})")
+            tramos += [Tramo(*lugar, estilo, numero) for lugar in lugares]
+    avisos = []
+    if tramos:
+        avisos.append(
+            "Subrayado: quién siente. Resaltado: la fuente. El número es el de la emoción."
+        )
+    if repetidas:
+        avisos.append(f"Aparece más de una vez, y se marcan todas: {', '.join(repetidas)}.")
+    if faltan:
+        avisos.append(f"No está así en el texto: {', '.join(faltan)}.")
+    return marcar(frase, tramos), " ".join(avisos)
+
+
 def _render_frase(
     ov: RevisionOverlay,
     codigo: str,
@@ -484,14 +518,17 @@ def _render_frase(
     n_nuevas = len(ov.list_new_emociones(codigo, unit_idx))
     n_act = len(actores) + len(ov.get_frase(codigo, unit_idx).get("actores_agregados", []))
 
+    texto, avisos = _con_marcas(frase, activos)
     st.markdown(
         f"<div style='margin:0.9rem 0 0.3rem;padding:0.55rem 0.75rem;"
         f"background:var(--surface-sunken);border-left:3px solid var(--accent);border-radius:6px;"
-        f"font-size:0.95rem;line-height:1.6;color:var(--text);'>"
-        f"<span style='color:var(--dim);font-family:DM Mono,monospace;font-size:0.76rem;'>"
-        f"#{unit_idx}</span>&nbsp; {_esc(frase)}</div>",
+        f"font-size:0.98rem;line-height:1.6;color:var(--text);'>"
+        f"<span style='color:var(--dim);font-family:var(--font-sans);font-size:0.90rem;'>"
+        f"#{unit_idx}</span>&nbsp; <span class='ep-marcas'>{texto}</span></div>",
         unsafe_allow_html=True,
     )
+    if avisos:
+        st.caption(avisos)
     if tecno:
         _render_tecno_chips(tecno)
     if media:
@@ -575,7 +612,7 @@ def _render_tecno_chips(tecno: list[dict[str, Any]]) -> None:
         valor = str(e.get("valor") or "")
         chips.append(
             f"<span title='{_esc(title)}' style='display:inline-block;"
-            f"font-size:0.68rem;font-family:DM Mono,monospace;color:{color};"
+            f"font-size:0.86rem;font-family:var(--font-sans);color:{color};"
             f"border:1px solid {styles.var_soft(token)};border-radius:5px;"
             f"padding:1px 7px;margin:2px 4px 2px 0;'>"
             f"{_esc(valor)}"
@@ -605,7 +642,7 @@ def _render_media(media: list[dict[str, Any]]) -> None:
                     mostrado = False
             if not mostrado:
                 st.markdown(
-                    "<div style='font-size:1.6rem;text-align:center;'>🖼</div>",
+                    "<div style='color:var(--dim);text-align:center;'>imagen no disponible</div>",
                     unsafe_allow_html=True,
                 )
         with mc2:
@@ -613,7 +650,7 @@ def _render_media(media: list[dict[str, Any]]) -> None:
             desc = str(payload.get("descripcion") or "").strip()
             ocr = str(m.get("ocr_text") or "").strip()
             st.markdown(
-                f"<div style='font-size:0.78rem;color:var(--text-dim);line-height:1.5;'>"
+                f"<div style='font-size:0.92rem;color:var(--text-dim);line-height:1.5;'>"
                 f"<span class='badge badge-dim'>{_esc(tipo_img)}</span> "
                 f"{_esc(desc) if desc else '(sin descripción generada)'}"
                 + (
@@ -638,7 +675,7 @@ def _render_deleted_emociones(
         with c1:
             st.markdown(
                 f"<span style='text-decoration:line-through;opacity:0.5;"
-                f"font-size:0.82rem;'>emoción #{eidx} eliminada "
+                f"font-size:0.96rem;'>emoción #{eidx} eliminada "
                 f"({_esc(em.get('tipo_emocion'))})</span>",
                 unsafe_allow_html=True,
             )
@@ -668,7 +705,7 @@ def _render_actores(
         canon = link.get("actor_canonico")
         resuelto = link.get("resuelto_por")
         badge = (
-            " <span style='color:var(--accent2);font-size:0.7rem;'>[deixis]</span>"
+            " <span style='color:var(--accent2);font-size:0.86rem;'>[deixis]</span>"
             if resuelto == "deixis_enunciador"
             else ""
         )
@@ -677,7 +714,7 @@ def _render_actores(
         c1, c2 = st.columns([5, 1])
         with c1:
             st.markdown(
-                f"<span style='{style}font-size:0.86rem;'>{_esc(mencion)}"
+                f"<span style='{style}font-size:0.98rem;'>{_esc(mencion)}"
                 f"<span style='color:var(--dim);'> → </span>"
                 f"<code>{_esc(_canon_label(canon, kb_disp)) if canon else '∅'}</code>{badge}</span>",
                 unsafe_allow_html=True,
@@ -697,7 +734,7 @@ def _render_actores(
         c1, c2 = st.columns([5, 1])
         with c1:
             st.markdown(
-                f"<span style='font-size:0.86rem;color:var(--ok);'>+ "
+                f"<span style='font-size:0.98rem;color:var(--ok);'>+ "
                 f"{_esc(a.get('actor_mencionado'))}"
                 f"<span style='color:var(--dim);'> → </span>"
                 f"<code>{_esc(_canon_label(a.get('actor_canonico'), kb_disp))}</code></span>",
@@ -758,7 +795,7 @@ def _render_add_actor(
         exists = bool(slug) and slug in set(kb_ids)
         if nombre.strip():
             st.caption(
-                f"⚠️ ya existe `{slug}` en la KB" if exists else f"canonical_id propuesto: `{slug}`"
+                f"Ya existe `{slug}` en la KB" if exists else f"canonical_id propuesto: `{slug}`"
             )
         if st.button(
             "Crear y agregar",
@@ -829,9 +866,9 @@ def _render_emocion_card(
     with st.container(border=True):
         conf = "✓ " if confirmado.get("_emocion") else ""
         st.markdown(
-            f"<div style='font-size:0.92rem;margin-bottom:0.1rem;'>"
-            f"<span style='color:var(--dim);font-family:DM Mono,monospace;"
-            f"font-size:0.72rem;'>#{eidx}</span> "
+            f"<div style='font-size:0.98rem;margin-bottom:0.1rem;'>"
+            f"<span style='color:var(--dim);font-family:var(--font-sans);"
+            f"font-size:0.86rem;'>#{eidx}</span> "
             f"<span style='color:var(--accent);font-weight:600;'>{_esc(conf)}"
             f"{_esc(tipo)}</span></div>",
             unsafe_allow_html=True,
@@ -842,13 +879,13 @@ def _render_emocion_card(
             if coh is True:
                 jtxt, jcol = "✓ juez: correcto", "var(--ok)"
             elif coh is False:
-                jtxt, jcol = "⚠ juez: revisar", "var(--accent)"
+                jtxt, jcol = "juez: revisar", "var(--accent)"
             else:
                 jtxt, jcol = "juez: —", "var(--dim)"
             if n_sug:
                 jtxt += f" · {n_sug} sug."
             st.markdown(
-                f"<div style='font-size:0.72rem;color:{jcol};margin-bottom:0.3rem;'>"
+                f"<div style='font-size:0.86rem;color:{jcol};margin-bottom:0.3rem;'>"
                 f"{_esc(jtxt)}</div>",
                 unsafe_allow_html=True,
             )
@@ -883,17 +920,24 @@ def _render_emocion_card(
             sctx=sctx,
             canonico=det.get("tipo_emocion_canonico"),
         )
-        _element(
-            ov,
-            codigo,
-            unit_idx,
-            eidx,
-            label="Modo de existencia",
-            path=["modo_existencia"],
-            value=eff.get("modo_existencia"),
-            det_value=det.get("modo_existencia"),
-            sctx=sctx,
-        )
+        if det.get("estatuto_realizacion"):
+            st.caption(
+                "Estatuto de realización: "
+                f"{_esc(det.get('estatuto_realizacion'))} "
+                "(clasificación v2; revisar en exportación)"
+            )
+        else:
+            _element(
+                ov,
+                codigo,
+                unit_idx,
+                eidx,
+                label="Modo de existencia (histórico)",
+                path=["modo_existencia"],
+                value=eff.get("modo_existencia"),
+                det_value=det.get("modo_existencia"),
+                sctx=sctx,
+            )
         _element(
             ov,
             codigo,
@@ -991,15 +1035,11 @@ def _render_emocion_card(
         )
         fc1, fc2 = st.columns(2)
         with fc1:
-            if st.button(
-                "Revertir", key=f"emrev_{codigo}_{unit_idx}_{eidx}", use_container_width=True
-            ):
+            if st.button("Revertir", key=f"emrev_{codigo}_{unit_idx}_{eidx}", width="stretch"):
                 _revert_emocion(ov, codigo, unit_idx, eidx)
                 st.rerun()
         with fc2:
-            if st.button(
-                "Eliminar", key=f"emdel_{codigo}_{unit_idx}_{eidx}", use_container_width=True
-            ):
+            if st.button("Eliminar", key=f"emdel_{codigo}_{unit_idx}_{eidx}", width="stretch"):
                 ov.delete_emocion(codigo, unit_idx, eidx)
                 st.rerun()
 
@@ -1159,16 +1199,16 @@ def _render_edit_input(
         newval = txt.strip() or None
     ec1, ec2 = st.columns(2)
     with ec1:
-        if st.button("guardar", key=f"sv_{ekey}", use_container_width=True):
+        if st.button("guardar", key=f"sv_{ekey}", width="stretch"):
             if newval is None:
-                st.toast("Escribí o elegí un valor.", icon="⚠️")
+                st.toast("Escribí o elegí un valor.")
             else:
                 ov.set_emocion_override_path(codigo, unit_idx, eidx, path, newval)
                 st.session_state[ekey] = False
                 st.session_state.pop(inkey, None)
                 st.rerun()
     with ec2:
-        if st.button("cancelar", key=f"cx_{ekey}", use_container_width=True):
+        if st.button("cancelar", key=f"cx_{ekey}", width="stretch"):
             st.session_state[ekey] = False
             st.session_state.pop(inkey, None)
             st.rerun()
@@ -1189,13 +1229,13 @@ def _render_suggestion(
     just = str(sug.get("justificacion", ""))
     base = f"sug_{codigo}_{unit_idx}_{eidx}_{campo}"
     if state in ("accepted", "rejected"):
-        icon = "🟢 aceptada" if state == "accepted" else "⚪ rechazada"
+        icon = "aceptada" if state == "accepted" else "rechazada"
         col = "var(--ok)" if state == "accepted" else "var(--text-dim)"
         cs1, cs2 = st.columns([4, 1])
         with cs1:
             st.markdown(
-                f"<div style='font-size:0.7rem;color:{col};margin:0 0 0.15rem 0.4rem;'>"
-                f"💡 sugerencia {icon}: <code>{_esc(valor)}</code></div>",
+                f"<div style='font-size:0.86rem;color:{col};margin:0 0 0.15rem 0.4rem;'>"
+                f"sugerencia {icon}: <code>{_esc(valor)}</code></div>",
                 unsafe_allow_html=True,
             )
         with cs2:
@@ -1204,18 +1244,18 @@ def _render_suggestion(
                 st.rerun()
         return
     st.markdown(
-        f"<div style='font-size:0.7rem;color:var(--accent);margin:0 0 0.1rem 0.4rem;'>"
-        f"💡 juez sugiere <b>{_esc(valor)}</b>" + (f" — {_esc(just)}" if just else "") + "</div>",
+        f"<div style='font-size:0.86rem;color:var(--accent);margin:0 0 0.1rem 0.4rem;'>"
+        f"el juez sugiere <b>{_esc(valor)}</b>" + (f" — {_esc(just)}" if just else "") + "</div>",
         unsafe_allow_html=True,
     )
     cs1, cs2 = st.columns(2)
     with cs1:
-        if st.button("aceptar sug.", key=f"{base}_ok", use_container_width=True):
+        if st.button("aceptar sug.", key=f"{base}_ok", width="stretch"):
             ov.set_emocion_override_path(codigo, unit_idx, eidx, path, valor)
             ov.set_suggestion_state(codigo, unit_idx, eidx, campo, "accepted")
             st.rerun()
     with cs2:
-        if st.button("rechazar", key=f"{base}_no", use_container_width=True):
+        if st.button("rechazar", key=f"{base}_no", width="stretch"):
             ov.set_suggestion_state(codigo, unit_idx, eidx, campo, "rejected")
             st.rerun()
 
@@ -1228,7 +1268,7 @@ def _render_new_emociones(ov: RevisionOverlay, codigo: str, unit_idx: int) -> No
         c1, c2 = st.columns([5, 1])
         with c1:
             st.markdown(
-                f"<span style='font-size:0.85rem;color:var(--ok);'>+ emoción nueva: "
+                f"<span style='font-size:0.98rem;color:var(--ok);'>+ emoción nueva: "
                 f"{_esc(em.get('tipo_emocion'))} · {_esc(em.get('experienciador'))}"
                 f"</span>",
                 unsafe_allow_html=True,

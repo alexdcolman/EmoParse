@@ -4,5 +4,9 @@ Resumí el siguiente fragmento en 2-3 oraciones.
 fragmento no sostenga):
 {{ contexto_genero }}
 
-{% endif %}FRAGMENTO:
+{% endif %}
+{% if contexto_hilo %}CONTEXTO CONVERSACIONAL (otras intervenciones; sirve para resolver referencias, no es texto de esta unidad ni prueba de sus posiciones):
+{{ contexto_hilo }}
+
+{% endif %}TEXTO DE LA UNIDAD A RESUMIR:
 {{ fragmento }}

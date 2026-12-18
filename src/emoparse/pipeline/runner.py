@@ -25,7 +25,8 @@ from emoparse.core.backend.registry import BackendRegistry
 from emoparse.core.backend.retry import RetryConfig
 from emoparse.core.cache.backend import CachedBackend
 from emoparse.core.cache.repository import CacheRepository
-from emoparse.genres.presentation import attach_genre_presentation
+from emoparse.core.recursos import avisar, registrar
+from emoparse.genres.presentation import RUNTIME_CONFIG_KEY, attach_genre_presentation
 from emoparse.inputs.seleccion import Seleccion
 from emoparse.knowledge.loader import KnowledgeError, KnowledgeLoader
 from emoparse.pipeline.dag import EMOPARSE_DAG
@@ -78,6 +79,7 @@ from emoparse.storage.metrics import (
 )
 from emoparse.storage.models import RunContext, Versions
 from emoparse.storage.posts import PostsRepository
+from emoparse.storage.recursos import CONSULTA, RecursosRepository
 from emoparse.storage.runs import RunsRepository
 from emoparse.storage.tecno import TecnoRepository
 
@@ -95,7 +97,8 @@ STAGE_ORDER: tuple[str, ...] = EMOPARSE_DAG.toposort()
 #: `technoparse` y `emoji_affect` quedan OPT-IN por género: las habilitan
 #: los géneros de discurso nativo digital (genre.technoparse=True) vía CLI.
 #: `reframing`, `hashtag_semiotics`, `tecno_usage` y `modalidad` son
-#: OPT-IN explícito (--stages); `modalidad` requiere además el extra `nlp`.
+#: OPT-IN explícito (--stages); `modalidad` requiere además el extra `nlp` y
+#: `valoraciones`, un llama-server.
 DEFAULT_ENABLED_STAGES: tuple[str, ...] = tuple(
     s
     for s in STAGE_ORDER
@@ -113,6 +116,7 @@ DEFAULT_ENABLED_STAGES: tuple[str, ...] = tuple(
         "judge",
         "actants",
         "actors",
+        "valoraciones",
     )
 )
 
@@ -135,9 +139,11 @@ class _MeteredBackend(LLMBackend):
         self._metrics_lock = threading.Lock()
         self.alias = wrapped.alias
 
-    def generate(self, *args: Any, **kwargs: Any) -> Any:
+    def generate(self, system: str, user: str, **kwargs: Any) -> Any:
+        avisar(CONSULTA, "sistema", system)
+        avisar(CONSULTA, "usuario", user)
         try:
-            response = self._wrapped.generate(*args, **kwargs)
+            response = self._wrapped.generate(system, user, **kwargs)
         except BackendError as exc:
             # Algunos proveedores facturan una respuesta que luego falla la
             # validación estructurada. Si la excepción transporta usage,
@@ -296,7 +302,6 @@ class PipelineRunner:
 
         self._normalization_filename = normalization_filename
         self._emotion_modes_filename = emotion_modes_filename
-        self._emotion_modes_cache: str | None = None
         self._heuristics_filename = heuristics_filename  # fallback monolítico
         self._diccionario_filename = diccionario_filename
         self._colectivos_filename = colectivos_filename
@@ -369,6 +374,11 @@ class PipelineRunner:
             self._enabled_stages,
             token_budget_active=self._token_budget_requested is not None,
         )
+        # Lo que cambia las consultas y no está en el YAML; hace falta para rehacer una etapa.
+        config_snapshot[RUNTIME_CONFIG_KEY]["opciones"] = {
+            "emotion_scope": list(self._emotion_scope or ()),
+            "embed_context": self._embed_context,
+        }
         return RunContext(
             run_id=self._run_id,
             versions=Versions(
@@ -437,6 +447,10 @@ class PipelineRunner:
                 "plataforma": r["plataforma"],
                 "handle": r["handle"],
                 "display_name": r.get("display_name"),
+                "bio": r.get("bio"),
+                "seguidores": r.get("seguidores"),
+                "siguiendo": r.get("siguiendo"),
+                "verificado": r.get("verificado"),
                 "extras": {"n_posts": int(r.get("n_posts", 0))},
             }
             for r in bundle.autores.to_dict(orient="records")
@@ -556,6 +570,15 @@ class PipelineRunner:
         return report
 
     def _run_one_stage(self, stage_name: str) -> int:
+        """Ejecuta un stage y guarda qué prompts, ontologías y heurísticas usó."""
+        with registrar() as usados:
+            try:
+                return self._execute_stage(stage_name)
+            finally:
+                if textos := usados.textos():
+                    RecursosRepository(self._db).guardar(stage_name, textos)
+
+    def _execute_stage(self, stage_name: str) -> int:
         """Construye, ejecuta y persiste métricas de un stage."""
         accumulator = StageMetricsAccumulator()
         self._current_accumulator = accumulator
@@ -663,15 +686,9 @@ class PipelineRunner:
 
     def _load_emoji_lexicon_safe(self) -> dict[str, Any]:
         """Carga knowledge/emoji_afecto.json; devuelve {} si no existe."""
-        import json as _json
-
-        path = Path(self._cfg.paths.knowledge_dir).expanduser().resolve() / "emoji_afecto.json"
-        if not path.is_file():
-            return {}
         try:
-            data = _json.loads(path.read_text(encoding="utf-8"))
-            return data if isinstance(data, dict) else {}
-        except (OSError, _json.JSONDecodeError):
+            return self._knowledge.load_json("emoji_afecto.json")
+        except KnowledgeError:
             return {}
 
     def _load_heuristics_safe(self, filename: str) -> str | None:
@@ -705,9 +722,6 @@ class PipelineRunner:
         El catálogo canónico de normalización no se lee aquí: pertenece
         exclusivamente a ``normalize_emotions`` y nunca entra en prompts.
         """
-        if self._emotion_modes_cache is not None:
-            return self._emotion_modes_cache
-
         modos_existencia = self._knowledge.load_ontology(
             self._emotion_modes_filename,
             genre_id=self._genre.genre_id,
@@ -716,7 +730,6 @@ class PipelineRunner:
             raise KnowledgeError(
                 f"La ontología de modos de existencia está vacía: {self._emotion_modes_filename!r}."
             )
-        self._emotion_modes_cache = modos_existencia
         return modos_existencia
 
     def _build_stage(self, name: str) -> Stage:
@@ -812,6 +825,7 @@ class PipelineRunner:
                 self._d_repo,
                 agent_version=self._cfg.versions.prompt,
                 genre_context_provider=self._genre_context,
+                hilo_context_provider=self._resumen_hilo_provider(),
             )
 
         if name == "metadata":
@@ -1147,6 +1161,18 @@ class PipelineRunner:
                 genre=self._genre,
             )
 
+        if name == "valoraciones":
+            from emoparse.pipeline.valoraciones import Origen, ValoracionesStage
+
+            if self._token_budget is not None:
+                raise ValueError("`valoraciones` no admite presupuesto de tokens: corré sin él.")
+            return ValoracionesStage(
+                self._db,
+                self._db.path,
+                Origen.desde_config(self._cfg),
+                genero=self._genre.genre_id,
+            )
+
         raise ValueError(f"Stage desconocida: {name}")
 
     def _effective_parallel(self, stage_name: str) -> int:
@@ -1249,6 +1275,14 @@ class PipelineRunner:
                 include_participants=include_participants,
             )
         return cache[key]
+
+    def _resumen_hilo_provider(self):
+        """Solo para summarizer/tuit: raíz y ruta de replies con cupo propio."""
+        if self._genre.context_unit != "hilo":
+            return None
+        from emoparse.pipeline.post_context import make_summarizer_hilo_context_provider
+
+        return make_summarizer_hilo_context_provider(self._p_repo)
 
     def _embed_provider(self):
         """Provider de contexto de embed (o None si el flag está apagado)."""

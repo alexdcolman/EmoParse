@@ -30,12 +30,16 @@ from emoparse.core.backend.base import LLMBackend
 from emoparse.core.backend.exceptions import BackendError
 from emoparse.core.prompts import summarizer as prompts
 from emoparse.genres.base import Genre
-from emoparse.pipeline.chunking import split_into_sentences
 
 #: Tamaño objetivo de cada chunk en caracteres.
 #: Se usa longitud de texto y no tokens para evitar acoplamiento con
 #: tokenizers específicos del backend.
 _DEFAULT_CHUNK_CHAR_LIMIT = 1500
+
+# Un post social tiene una identidad enunciativa propia. No se lo divide ni
+# se fusiona con las respuestas: si una pieza atípica excede el margen, se
+# registra el faltante sin truncar el texto silenciosamente.
+_MAX_TUIT_SUMMARY_CHARS = 3000
 
 
 class SummarizerAgent:
@@ -68,9 +72,8 @@ class SummarizerAgent:
             retry_config: Configuración de reintentos delegada al backend.
             chunk_char_limit: Tamaño máximo de cada fragmento al dividir
                 automáticamente el contenido.
-            genre: Parámetro mantenido por consistencia con otros agentes del
-                pipeline. Actualmente no modifica el comportamiento interno del
-                summarizer.
+            genre: Para `tuit`, un resumen directo por publicación; los
+                documentos largos conservan su estrategia de fragmentos.
         """
         self._backend = backend
         self._retry_config = retry_config
@@ -83,16 +86,18 @@ class SummarizerAgent:
         self,
         fragment_text: str,
         contexto_genero: str = "",
+        contexto_hilo: str = "",
     ) -> str:
         """Genera el resumen de un fragmento.
 
         Propaga BackendError en caso de fallo del backend.
         """
         response = self._backend.generate(
-            system=prompts.SYSTEM_FRAGMENTO,
+            system=prompts.render_system_fragmento(),
             user=prompts.render_user_fragmento(
                 fragmento=fragment_text,
                 contexto_genero=contexto_genero or None,
+                contexto_hilo=contexto_hilo or None,
             ),
         )
         return _strip_reasoning(response.raw)
@@ -110,7 +115,7 @@ class SummarizerAgent:
         """
         joined = "\n\n".join(f"[{i + 1}] {r}" for i, r in enumerate(resumenes_parciales))
         response = self._backend.generate(
-            system=prompts.SYSTEM_GLOBAL,
+            system=prompts.render_system_global(),
             user=prompts.render_user_global(
                 titulo=titulo,
                 fecha=fecha,
@@ -149,7 +154,7 @@ class SummarizerAgent:
             if (i + 1) % log_every == 0 or i == 0:
                 logger.info(f"[{self.NAME}] {i + 1}/{total} ({codigo})")
 
-            row_out: dict[str, Any] = row.to_dict()
+            row_out: dict[str, Any] = {str(k): value for k, value in row.to_dict().items()}
             row_out["resumen_fragmentos"] = None
             row_out["resumen_global"] = None
 
@@ -162,7 +167,10 @@ class SummarizerAgent:
                     continue
 
                 contexto_genero = _opt_text(row.get("contexto_genero"))
-                parciales = [self.summarize_fragment(ch, contexto_genero) for ch in chunks]
+                contexto_hilo = _opt_text(row.get("contexto_hilo"))
+                parciales = [
+                    self.summarize_fragment(ch, contexto_genero, contexto_hilo) for ch in chunks
+                ]
                 row_out["resumen_fragmentos"] = json.dumps(parciales, ensure_ascii=False)
 
                 # Paso 2: parciales → global. Si solo hay un parcial,
@@ -197,6 +205,16 @@ class SummarizerAgent:
             2. En caso contrario, se divide `contenido` usando
             `_chunk_char_limit`.
         """
+        if self._genre is not None and self._genre.genre_id == "tuit":
+            contenido_post = str(row.get("contenido") or "").strip()
+            if len(contenido_post) > _MAX_TUIT_SUMMARY_CHARS:
+                logger.warning(
+                    f"[{self.NAME}] post excede límite de "
+                    f"{_MAX_TUIT_SUMMARY_CHARS} caracteres; sin resumen"
+                )
+                return []
+            return [contenido_post] if contenido_post else []
+
         # Caso 1: chunks pre-computados.
         chunks_raw = row.get("chunks")
         if chunks_raw and isinstance(chunks_raw, str):
@@ -265,6 +283,10 @@ def _split_into_chunks(text: str, char_limit: int) -> list[str]:
         excede ese tamaño. En ese caso se preserva como unidad completa para
         evitar cortes artificiales.
     """
+    # Importar el splitter al utilizarlo: importar el agente desde la campaña
+    # no debe inicializar pipeline.__init__ -> runner -> este mismo agente.
+    from emoparse.pipeline.chunking import split_into_sentences
+
     paragraphs = [p.strip() for p in text.split("\n\n") if p.strip()]
     if not paragraphs:
         return []

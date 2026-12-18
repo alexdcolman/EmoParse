@@ -108,7 +108,6 @@ def render(db_path: Path) -> None:
     if _PENDING_KEY in st.session_state:
         st.session_state[_SEL_KEY] = st.session_state.pop(_PENDING_KEY)
 
-    st.markdown("### Referentes canónicos")
     st.caption(
         "Revisión referente por referente. Para cada marca ves su frase en "
         "contexto y podés aceptar, rechazar, quitar o reasignar el vínculo."
@@ -166,7 +165,6 @@ def render(db_path: Path) -> None:
                 f"KB: {res.get('referentes_total', 0)} referentes "
                 f"({res.get('added', 0)} nuevos, {res.get('updated', 0)} "
                 f"completados{removed_txt}).",
-                icon="✅",
             )
             # Sin st.rerun(): el rerun natural del botón preserva _SEL_KEY.
 
@@ -213,7 +211,7 @@ def render(db_path: Path) -> None:
     iniciales = sorted({_initial_of(c) for c, _ in items if c is not None})
     if iniciales:
         st.markdown(
-            "<p style='color:var(--dim);font-size:0.72rem;margin:0.3rem 0 0.1rem;'>Índice</p>",
+            "<p style='color:var(--dim);font-size:0.86rem;margin:0.3rem 0 0.1rem;'>Índice</p>",
             unsafe_allow_html=True,
         )
         fichas = ["Todos", *iniciales]
@@ -227,7 +225,7 @@ def render(db_path: Path) -> None:
                 if col.button(
                     letra,
                     key=f"ref_ini_{letra}",
-                    use_container_width=True,
+                    width="stretch",
                     type="primary" if activa else "secondary",
                 ):
                     st.session_state[_INITIAL_KEY] = None if es_todos else letra
@@ -259,17 +257,17 @@ def render(db_path: Path) -> None:
 
     # ── Navegador prev / select / next ────────────────────────────────────────
     st.markdown(
-        f"<p style='color:var(--dim);font-size:0.78rem;margin:0.5rem 0 0.2rem;'>"
+        f"<p style='color:var(--dim);font-size:0.92rem;margin:0.5rem 0 0.2rem;'>"
         f"{len(items)} referentes</p>",
         unsafe_allow_html=True,
     )
     nprev, nsel, nnext = st.columns([1, 8, 1])
     with nprev:
-        if st.button("◀", key="ref_prev", disabled=cur == 0, use_container_width=True):
+        if st.button("◀", key="ref_prev", disabled=cur == 0, width="stretch"):
             _set_active(cids[cur - 1])
             st.rerun()
     with nnext:
-        if st.button("▶", key="ref_next", disabled=cur >= len(cids) - 1, use_container_width=True):
+        if st.button("▶", key="ref_next", disabled=cur >= len(cids) - 1, width="stretch"):
             _set_active(cids[cur + 1])
             st.rerun()
     with nsel:
@@ -300,7 +298,7 @@ def _render_bulk_panel(db_path: Path, codigo: str | None, all_cids: list[str]) -
     (incluir / excluir). El cálculo se dispara con un botón para no consultar la
     DB en cada rerun; los resultados quedan en session hasta recalcular/aplicar.
     """
-    with st.expander("⚡ Acciones masivas", expanded=False):
+    with st.expander("Acciones masivas", expanded=False):
         st.caption(
             "Acepta o rechaza en lote los vínculos que matcheen los filtros. "
             "Recalculá después de cambiar filtros."
@@ -350,7 +348,7 @@ def _render_bulk_panel(db_path: Path, codigo: str | None, all_cids: list[str]) -
             placeholder="cualquiera",
         )
 
-        if st.button("🔎 Calcular coincidencias", key="bulk_calc"):
+        if st.button("Calcular coincidencias", key="bulk_calc"):
             st.session_state[_BULK_PAIRS_KEY] = data_layer.bulk_links(
                 db_path,
                 codigo,
@@ -370,10 +368,10 @@ def _render_bulk_panel(db_path: Path, codigo: str | None, all_cids: list[str]) -
         if n:
             b1, b2, b3 = st.columns([1.2, 1.2, 1.6])
             with b1:
-                if st.button(f"✓ Aceptar {n}", key="bulk_acc", use_container_width=True):
+                if st.button(f"✓ Aceptar {n}", key="bulk_acc", width="stretch"):
                     actions_layer.bulk_set_link_status(db_path, pairs, "accepted")
                     st.session_state.pop(_BULK_PAIRS_KEY, None)
-                    st.toast(f"{n} vínculos aceptados.", icon="✅")
+                    st.toast(f"{n} vínculos aceptados.")
                     st.rerun()
             with b3:
                 confirm = st.checkbox("confirmar", key="bulk_confirm")
@@ -382,11 +380,11 @@ def _render_bulk_panel(db_path: Path, codigo: str | None, all_cids: list[str]) -
                     f"✗ Rechazar {n}",
                     key="bulk_rej",
                     disabled=not confirm,
-                    use_container_width=True,
+                    width="stretch",
                 ):
                     actions_layer.bulk_set_link_status(db_path, pairs, "rejected")
                     st.session_state.pop(_BULK_PAIRS_KEY, None)
-                    st.toast(f"{n} vínculos rechazados.", icon="🗑")
+                    st.toast(f"{n} vínculos rechazados.")
                     st.rerun()
 
 
@@ -399,7 +397,7 @@ def _render_merge_suggestions(db_path: Path, codigo: str | None, all_cids: list[
     Usa `data.suggest_referent_merges` (blocking + similitud, sin LLM). Cada
     grupo se puede fusionar (todos sus miembros → el elegido) o descartar.
     """
-    with st.expander("🔗 Fusiones sugeridas", expanded=False):
+    with st.expander("Fusiones sugeridas", expanded=False):
         st.caption(
             "Detecta referentes casi-duplicados por similitud léxica "
             "(blocking + Jaccard/caracteres/contención). No fusiona solo: "
@@ -410,7 +408,7 @@ def _render_merge_suggestions(db_path: Path, codigo: str | None, all_cids: list[
             thr = st.slider("Umbral léxico", 0.50, 0.95, 0.62, 0.01, key="merge_thr")
         with cc2:
             st.markdown("<div style='height:1.6rem;'></div>", unsafe_allow_html=True)
-            if st.button("🔎 Buscar", key="merge_scan", use_container_width=True):
+            if st.button("Buscar", key="merge_scan", width="stretch"):
                 st.session_state[_MERGE_SUGG_KEY] = data_layer.suggest_referent_merges(
                     db_path,
                     codigo,
@@ -496,7 +494,7 @@ def _render_merge_suggestions(db_path: Path, codigo: str | None, all_cids: list[
                     if st.button(
                         "Fusionar",
                         key=f"merge_do_{gid}",
-                        use_container_width=True,
+                        width="stretch",
                         disabled=(n_src == 0 and not rename),
                     ):
                         for m in seleccion:
@@ -511,7 +509,7 @@ def _render_merge_suggestions(db_path: Path, codigo: str | None, all_cids: list[
                             for x in (st.session_state.get(_MERGE_SUGG_KEY) or [])
                             if "-".join(x["members"]) != gid
                         ]
-                        st.toast(f"Fusionado → «{final_name or target}».", icon="✅")
+                        st.toast(f"Fusionado → «{final_name or target}».")
                         st.rerun()
                 if st.button("descartar grupo", key=f"merge_skip_{gid}"):
                     st.session_state[_MERGE_SUGG_KEY] = [
@@ -538,9 +536,9 @@ def _render_referente(
     st.markdown(
         f"<div style='margin:0.6rem 0 0.4rem;padding:0.4rem 0;"
         f"border-bottom:1px solid var(--border-2);'>"
-        f"<span style='font-family:DM Mono,monospace;font-size:1.0rem;"
+        f"<span style='font-family:var(--font-sans);font-size:1.0rem;"
         f"color:var(--text);font-weight:600;'>{html.escape(str(titulo))}</span>"
-        f"<span style='color:var(--dim);font-size:0.78rem;'> · "
+        f"<span style='color:var(--dim);font-size:0.92rem;'> · "
         f"{n_marks} marca(s)</span></div>",
         unsafe_allow_html=True,
     )
@@ -583,9 +581,7 @@ def _render_referente(
     if n_pages > 1:
         pp1, pp2, pp3 = st.columns([1, 3, 1])
         with pp1:
-            if st.button(
-                "◀ anterior", key="ref_mprev", disabled=page == 0, use_container_width=True
-            ):
+            if st.button("◀ anterior", key="ref_mprev", disabled=page == 0, width="stretch"):
                 st.session_state[_MPAGE_KEY] = page - 1
                 st.rerun()
         with pp3:
@@ -593,14 +589,14 @@ def _render_referente(
                 "siguiente ▶",
                 key="ref_mnext",
                 disabled=page >= n_pages - 1,
-                use_container_width=True,
+                width="stretch",
             ):
                 st.session_state[_MPAGE_KEY] = page + 1
                 st.rerun()
         with pp2:
             lo, hi = page * per + 1, min((page + 1) * per, total)
             st.markdown(
-                f"<p style='text-align:center;color:var(--dim);font-size:0.8rem;'>"
+                f"<p style='text-align:center;color:var(--dim);font-size:0.94rem;'>"
                 f"marcas {lo}–{hi} de {total} · página {page + 1}/{n_pages}</p>",
                 unsafe_allow_html=True,
             )
@@ -621,10 +617,10 @@ def _render_kb_panel(
 
     kb_entry = actions_layer.get_kb_entry(canonical_id)
 
-    with st.expander("⚙ Editar en KB / Renombrar / Eliminar", expanded=False):
+    with st.expander("Editar en KB / Renombrar / Eliminar", expanded=False):
         # ── Edición de campos KB (un solo Guardar) ────────────────────────────
         st.markdown(
-            "<span style='font-size:0.78rem;color:var(--text-dim);'>display_name</span>",
+            "<span style='font-size:0.92rem;color:var(--text-dim);'>display_name</span>",
             unsafe_allow_html=True,
         )
         new_display = st.text_input(
@@ -636,7 +632,7 @@ def _render_kb_panel(
         ).strip()
 
         st.markdown(
-            "<span style='font-size:0.78rem;color:var(--text-dim);'>tipo</span>",
+            "<span style='font-size:0.92rem;color:var(--text-dim);'>tipo</span>",
             unsafe_allow_html=True,
         )
         new_tipo = st.text_input(
@@ -648,7 +644,7 @@ def _render_kb_panel(
         ).strip()
 
         st.markdown(
-            "<span style='font-size:0.78rem;color:var(--text-dim);'>notas</span>",
+            "<span style='font-size:0.92rem;color:var(--text-dim);'>notas</span>",
             unsafe_allow_html=True,
         )
         new_notas = st.text_area(
@@ -660,20 +656,20 @@ def _render_kb_panel(
             height=68,
         ).strip()
 
-        if st.button("💾 Guardar cambios en KB", key=f"kb_save_{canonical_id}"):
+        if st.button("Guardar cambios en KB", key=f"kb_save_{canonical_id}"):
             actions_layer.update_kb_entry(
                 canonical_id,
                 display_name=new_display or None,
                 tipo=new_tipo,
                 notas=new_notas,
             )
-            st.toast("KB actualizada.", icon="✅")
+            st.toast("KB actualizada.")
 
         st.divider()
 
         # ── Renombrar canonical_id ────────────────────────────────────────────
         st.markdown(
-            "<span style='font-size:0.78rem;color:var(--text-dim);'>"
+            "<span style='font-size:0.92rem;color:var(--text-dim);'>"
             "Renombrar canonical_id (actualiza DB + KB)</span>",
             unsafe_allow_html=True,
         )
@@ -687,13 +683,12 @@ def _render_kb_panel(
         ).strip()
         with rn_btn:
             st.markdown("<div style='height:0.35rem;'></div>", unsafe_allow_html=True)
-            if st.button("Renombrar", key=f"rename_btn_{canonical_id}", use_container_width=True):
+            if st.button("Renombrar", key=f"rename_btn_{canonical_id}", width="stretch"):
                 if nuevo_id and nuevo_id != canonical_id:
                     res = actions_layer.rename_canonical(db_path, canonical_id, nuevo_id)
                     st.toast(
                         f"Renombrado a «{nuevo_id}» "
                         f"({res.get('rows_updated', 0)} vínculos actualizados).",
-                        icon="✏",
                     )
                     _set_active(nuevo_id)
                     st.rerun()
@@ -704,7 +699,7 @@ def _render_kb_panel(
 
         # ── Mergear con otro canónico ─────────────────────────────────────────
         st.markdown(
-            "<span style='font-size:0.78rem;color:var(--text-dim);'>"
+            "<span style='font-size:0.92rem;color:var(--text-dim);'>"
             "Mergear dentro de otro canónico (quedás en el destino)</span>",
             unsafe_allow_html=True,
         )
@@ -719,13 +714,12 @@ def _render_kb_panel(
             )
             with mg_btn:
                 st.markdown("<div style='height:0.35rem;'></div>", unsafe_allow_html=True)
-                if st.button("Mergear", key=f"merge_btn_{canonical_id}", use_container_width=True):
+                if st.button("Mergear", key=f"merge_btn_{canonical_id}", width="stretch"):
                     if destino_merge != "— elegir destino —":
                         res = actions_layer.merge_canonicals(db_path, canonical_id, destino_merge)
                         st.toast(
                             f"«{canonical_id}» → «{destino_merge}» "
                             f"({res.get('links_merged', 0)} vínculos).",
-                            icon="🔗",
                         )
                         _set_active(destino_merge)
                         st.rerun()
@@ -738,11 +732,11 @@ def _render_kb_panel(
 
         # ── Eliminar canónico ─────────────────────────────────────────────────
         st.markdown(
-            "<span style='font-size:0.78rem;color:var(--danger);'>"
+            "<span style='font-size:0.92rem;color:var(--danger);'>"
             "Eliminar canónico (quita todos sus vínculos de la DB y lo borra de la KB)</span>",
             unsafe_allow_html=True,
         )
-        if st.button("🗑 Eliminar canónico", key=f"del_canon_{canonical_id}", type="primary"):
+        if st.button("Eliminar canónico", key=f"del_canon_{canonical_id}", type="primary"):
             actions_layer.delete_canonical(db_path, canonical_id)
             next_cid = _next_canonical(cur_idx, items)
             _set_active(next_cid)
@@ -754,7 +748,7 @@ _SEMA_COLOR = {"accepted": "var(--ok)", "proposed": "var(--accent)", "rejected":
 
 def _render_semas_panel(db_path: Path, canonical_id: str) -> None:
     """Panel de semas del referente, agrupados por dimensión persistida."""
-    with st.expander("🏷 Semas del referente", expanded=False):
+    with st.expander("Semas del referente", expanded=False):
         vig = [
             s
             for s in data_layer.list_canonico_semas(db_path, canonical_id)
@@ -814,7 +808,7 @@ def _render_semas_panel(db_path: Path, canonical_id: str) -> None:
                 if st.button(
                     "＋",
                     key=f"sema_addbtn_{canonical_id}",
-                    use_container_width=True,
+                    width="stretch",
                     disabled=not nuevos,
                 ):
                     for key in nuevos:
@@ -822,7 +816,7 @@ def _render_semas_panel(db_path: Path, canonical_id: str) -> None:
                         actions_layer.referente_set_sema(
                             db_path, canonical_id, dim, sema, "accepted"
                         )
-                    st.toast(f"{len(nuevos)} sema(s) agregado(s).", icon="✅")
+                    st.toast(f"{len(nuevos)} sema(s) agregado(s).")
                     st.rerun()
 
 
@@ -836,13 +830,13 @@ def _render_sema_dim(
     """Fila de una dimensión: su nombre + los semas asignados (con quitar)."""
     dcol = "var(--dim)" if muted else "var(--text-dim)"
     st.markdown(
-        f"<span style='font-size:0.72rem;color:{dcol};"
-        f"font-family:DM Mono,monospace;'>{html.escape(dim)}</span>",
+        f"<span style='font-size:0.86rem;color:{dcol};"
+        f"font-family:var(--font-sans);'>{html.escape(dim)}</span>",
         unsafe_allow_html=True,
     )
     if not records:
         st.markdown(
-            "<span style='font-size:0.78rem;color:var(--border-2);'>— sin asignar —</span>",
+            "<span style='font-size:0.92rem;color:var(--border-2);'>— sin asignar —</span>",
             unsafe_allow_html=True,
         )
         return
@@ -854,9 +848,9 @@ def _render_sema_dim(
         color = _SEMA_COLOR.get(status, "var(--text-dim)")
         c1, c2 = st.columns([5, 1])
         c1.markdown(
-            f"<span style='font-size:0.82rem;color:{color};'>"
+            f"<span style='font-size:0.96rem;color:{color};'>"
             f"{html.escape(sema)}</span>"
-            f"<span style='color:var(--dim);font-size:0.7rem;'> · {status}"
+            f"<span style='color:var(--dim);font-size:0.86rem;'> · {status}"
             f" · {html.escape(origin)}</span>",
             unsafe_allow_html=True,
         )
@@ -864,10 +858,10 @@ def _render_sema_dim(
             "✗",
             key=f"sema_rm_{canonical_id}_{dimension}_{sema}",
             help="Quitar sema",
-            use_container_width=True,
+            width="stretch",
         ):
             actions_layer.referente_remove_sema(db_path, canonical_id, dimension, sema)
-            st.toast(f"Sema «{sema}» quitado.", icon="🗑")
+            st.toast(f"Sema «{sema}» quitado.")
             st.rerun()
 
 
@@ -914,7 +908,7 @@ def _render_marca_card(
 
     icon, color = _STATUS.get(status, ("", "var(--text-dim)"))
     func_badges = "".join(
-        f"<span style='font-size:0.68rem;color:{_FN_COLOR.get(f, 'var(--text-dim)')};"
+        f"<span style='font-size:0.86rem;color:{_FN_COLOR.get(f, 'var(--text-dim)')};"
         f"border:1px solid {_FN_COLOR.get(f, 'var(--text-dim)')}33;border-radius:4px;"
         f"padding:1px 6px;margin-right:4px;'>{html.escape(f)}</span>"
         for f in funciones
@@ -926,7 +920,7 @@ def _render_marca_card(
         nat_txt = f" · {html.escape(str(naturaleza))}" if naturaleza else ""
         orig_txt = {"human": " ✎", "llm": " ᴸᴸᴹ", "nlp": " ᴺᴸᴾ"}.get(str(mod_origin), "")
         mod_badge = (
-            f"<span style='font-size:0.68rem;color:{mcol};"
+            f"<span style='font-size:0.86rem;color:{mcol};"
             f"border:1px solid {mcol}55;border-radius:4px;"
             f"padding:1px 6px;margin-right:4px;'>{html.escape(mlbl)}"
             f"{nat_txt}{orig_txt}</span>"
@@ -949,24 +943,23 @@ def _render_marca_card(
             texto = "Emociones de la frase:\n" + "\n".join(lineas)
             tip_attr = ' title="' + html.escape(texto, quote=True).replace("\n", "&#10;") + '"'
             tip_hint = (
-                "<span style='color:var(--dim);font-size:0.7rem;margin-left:6px;'>"
-                "🛈 emociones</span>"
+                "<span style='color:var(--dim);font-size:0.86rem;margin-left:6px;'>emociones</span>"
             )
 
     with st.container(border=True):
         st.markdown(
             f"<div style='display:flex;justify-content:space-between;"
             f"align-items:baseline;gap:0.6rem;flex-wrap:wrap;'>"
-            f"<div><span style='font-weight:700;font-size:0.95rem;"
+            f"<div><span style='font-weight:700;font-size:0.98rem;"
             f"color:var(--text);'>{html.escape(marca)}</span> "
-            f"<span style='color:var(--dim);font-size:0.72rem;"
-            f"font-family:DM Mono,monospace;'>{html.escape(codigo)}·u{unit}</span>"
+            f"<span style='color:var(--dim);font-size:0.86rem;"
+            f"font-family:var(--font-sans);'>{html.escape(codigo)}·u{unit}</span>"
             f"</div>"
             f"<div style='display:flex;align-items:center;'>{mod_badge}{func_badges}"
-            f"<span style='color:{color};font-size:0.72rem;'>{icon} {status}"
+            f"<span style='color:{color};font-size:0.86rem;'>{icon} {status}"
             f" · {html.escape(origin)}</span>{tip_hint}</div></div>"
             f"<div{tip_attr} style='margin-top:0.45rem;padding:0.5rem 0.7rem;"
-            f"background:var(--surface-sunken);border-radius:6px;font-size:0.86rem;"
+            f"background:var(--surface-sunken);border-radius:6px;font-size:0.98rem;"
             f"line-height:1.55;color:var(--text-soft);"
             f"{'cursor:help;' if tip_attr else ''}'>{_highlight(frase, marca)}</div>",
             unsafe_allow_html=True,
@@ -976,14 +969,14 @@ def _render_marca_card(
         # La posición vive en _SEL_KEY (que estas acciones no tocan), así que el
         # rerun refleja el cambio al instante sin perder el referente activo.
         if cid:
-            if a1.button("✓ aceptar", key=f"acc_{mencion_id}_{cid}", use_container_width=True):
+            if a1.button("✓ aceptar", key=f"acc_{mencion_id}_{cid}", width="stretch"):
                 actions_layer.mencion_accept(db_path, mencion_id, cid)
                 st.rerun()
-            if a2.button("✗ rechazar", key=f"rej_{mencion_id}_{cid}", use_container_width=True):
+            if a2.button("✗ rechazar", key=f"rej_{mencion_id}_{cid}", width="stretch"):
                 actions_layer.mencion_reject(db_path, mencion_id, cid)
                 st.rerun()
             if a3.button(
-                "🗑", key=f"del_{mencion_id}_{cid}", help="Quitar vínculo", use_container_width=True
+                "×", key=f"del_{mencion_id}_{cid}", help="Quitar vínculo", width="stretch"
             ):
                 actions_layer.mencion_remove_link(db_path, mencion_id, cid)
                 st.rerun()
@@ -1010,7 +1003,7 @@ def _render_marca_card(
             )
             if destino and st.button("＋ asignar", key=f"add_{mencion_id}_{canonical_id}"):
                 actions_layer.mencion_add_link(db_path, mencion_id, destino)
-                st.toast(f"Marca «{marca}» asignada a «{destino}».", icon="✅")
+                st.toast(f"Marca «{marca}» asignada a «{destino}».")
                 st.rerun()
 
         # ── Modalidad referencial (corrección manual) ─────────────────────────
@@ -1038,9 +1031,7 @@ def _render_marca_card(
                     )
                 with mc3:
                     st.markdown("<div style='height:1.7rem;'></div>", unsafe_allow_html=True)
-                    if st.button(
-                        "guardar", key=f"modsave_{mencion_id}_{cid}", use_container_width=True
-                    ):
+                    if st.button("guardar", key=f"modsave_{mencion_id}_{cid}", width="stretch"):
                         actions_layer.mencion_set_modalidad(
                             db_path,
                             mencion_id,
@@ -1048,7 +1039,7 @@ def _render_marca_card(
                             None if new_mod == "(sin)" else new_mod,
                             None if new_nat == "(sin)" else new_nat,
                         )
-                        st.toast("Modalidad actualizada.", icon="✅")
+                        st.toast("Modalidad actualizada.")
                         st.rerun()
 
         # ── Atribución de experienciador por emoción (desarticular) ───────────
@@ -1071,10 +1062,10 @@ def _render_marca_card(
                     with ec1:
                         marca_txt = "✎ " if fijado else ""
                         st.markdown(
-                            f"<span style='font-size:0.8rem;'>{marca_txt}#{eidx} · "
+                            f"<span style='font-size:0.94rem;'>{marca_txt}#{eidx} · "
                             f"<b>{html.escape(str(b['emocion']))}</b> "
                             f"({html.escape(str(b['modo']))})</span><br>"
-                            f"<span style='color:var(--text-dim);font-size:0.72rem;'>"
+                            f"<span style='color:var(--text-dim);font-size:0.86rem;'>"
                             f"exp actual: {html.escape(str(b['experienciador']))}</span>",
                             unsafe_allow_html=True,
                         )
@@ -1110,17 +1101,16 @@ def _render_marca_card(
                         if st.button(
                             "asignar",
                             key=f"expat_btn_{mencion_id}_{eidx}",
-                            use_container_width=True,
+                            width="stretch",
                         ):
                             if not sel:
-                                st.toast("Elegí al menos un experienciador.", icon="⚠️")
+                                st.toast("Elegí al menos un experienciador.")
                             elif len(sel) == 1:
                                 actions_layer.emocion_set_experiencer_at(
                                     db_path, codigo, int(unit), eidx, sel[0]
                                 )
                                 st.toast(
                                     f"Emoción #{eidx}: experienciador → «{sel[0]}».",
-                                    icon="✅",
                                 )
                                 st.rerun()
                             else:
@@ -1135,20 +1125,19 @@ def _render_marca_card(
                                 st.toast(
                                     f"Emoción #{eidx} desdoblada: "
                                     f"{len(res['nuevos'])} emoción(es) nueva(s).",
-                                    icon="✅",
                                 )
                                 st.rerun()
                     with bc2:
                         if st.button(
                             "limpiar",
                             key=f"expat_clr_{mencion_id}_{eidx}",
-                            use_container_width=True,
+                            width="stretch",
                             help="Volver a resolver por marca.",
                         ):
                             actions_layer.emocion_set_experiencer_at(
                                 db_path, codigo, int(unit), eidx, None
                             )
-                            st.toast(f"Emoción #{eidx}: experienciador limpiado.", icon="✅")
+                            st.toast(f"Emoción #{eidx}: experienciador limpiado.")
                             st.rerun()
 
         # ── Atribución de fuente por emoción (desarticular) ───────────────────
@@ -1167,10 +1156,10 @@ def _render_marca_card(
                     with fc1:
                         marca_txt = "✎ " if fijado else ""
                         st.markdown(
-                            f"<span style='font-size:0.8rem;'>{marca_txt}#{eidx} · "
+                            f"<span style='font-size:0.94rem;'>{marca_txt}#{eidx} · "
                             f"<b>{html.escape(str(b['emocion']))}</b> "
                             f"({html.escape(str(b['modo']))})</span><br>"
-                            f"<span style='color:var(--text-dim);font-size:0.72rem;'>"
+                            f"<span style='color:var(--text-dim);font-size:0.86rem;'>"
                             f"fuente actual: {html.escape(str(b['fuente']))}</span>",
                             unsafe_allow_html=True,
                         )
@@ -1187,30 +1176,29 @@ def _render_marca_card(
                         if st.button(
                             "asignar",
                             key=f"fteat_btn_{mencion_id}_{eidx}",
-                            use_container_width=True,
+                            width="stretch",
                         ):
                             if not sel:
-                                st.toast("Elegí al menos una fuente.", icon="⚠️")
+                                st.toast("Elegí al menos una fuente.")
                             else:
                                 actions_layer.emocion_set_fuentes_at(
                                     db_path, codigo, int(unit), eidx, sel
                                 )
                                 st.toast(
                                     f"Emoción #{eidx}: fuente → «{'; '.join(sel)}».",
-                                    icon="✅",
                                 )
                                 st.rerun()
                     with bc2:
                         if st.button(
                             "limpiar",
                             key=f"fteat_clr_{mencion_id}_{eidx}",
-                            use_container_width=True,
+                            width="stretch",
                             help="Volver a resolver por marca.",
                         ):
                             actions_layer.emocion_set_fuente_at(
                                 db_path, codigo, int(unit), eidx, None
                             )
-                            st.toast(f"Emoción #{eidx}: fuente limpiada.", icon="✅")
+                            st.toast(f"Emoción #{eidx}: fuente limpiada.")
                             st.rerun()
 
 

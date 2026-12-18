@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "descripcion": "Agrupa emociones canónicas en dominios para filtrar en el tablero. No interviene en la inferencia ni en los prompts. Una emoción puede quedar sin dominio.",
+  "dominios": {
+    "Enojo y rechazo": ["ira", "indignación", "odio", "desprecio", "asco", "hartazgo", "envidia", "burla"],
+    "Miedo y desconfianza": ["miedo", "ansiedad", "angustia", "desconfianza", "desamparo"],
+    "Tristeza y desencanto": ["tristeza", "melancolía", "decepción", "resignación"],
+    "Vergüenza y culpa": ["vergüenza", "vergüenza_ajena", "culpa"],
+    "Alegría y alivio": ["alegria", "diversión", "alivio"],
+    "Esperanza y confianza": ["esperanza", "confianza"],
+    "Afecto y reconocimiento": ["amor", "admiración", "gratitud", "orgullo"],
+    "Sorpresa, interés y deseo": ["sorpresa", "conmoción", "interés", "deseo"]
+  }
+}

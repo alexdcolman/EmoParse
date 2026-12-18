@@ -30,8 +30,8 @@ FORIA_COLORS: dict[str | None, str] = {
     "disforico": "#a6412c",
     "ambiforico": "#9a7a2e",
     "aforico": "#7c7f79",
-    "indeterminado": "#4a4d52",
-    None: "#33363b",
+    "indeterminado": "#a9aca5",
+    None: "#c9ccc5",
 }
 
 #: Etiquetas visibles de cada foria (femenino: concuerdan con "foria").
@@ -65,11 +65,11 @@ FORIA_ORDEN: tuple[str, ...] = (
 #: Cantidad de tonos por foria y amplitud del salto de luminosidad entre
 #: ellos. El tono varía; el matiz no: dos emociones disfóricas se distinguen
 #: entre sí sin dejar de leerse como disfóricas. La escala se desplaza hacia
-#: el lado claro (`_TONO_BASE`) porque el fondo del dashboard es oscuro y los
-#: tonos por debajo del color base se empastan contra él.
+#: el lado oscuro (`_TONO_BASE`) porque el fondo del tablero es claro y los
+#: tonos muy por encima del color base se pierden contra él.
 _N_TONOS = 7
-_TONO_BASE = 2
-_PASO_LUZ = 0.062
+_TONO_BASE = 3
+_PASO_LUZ = 0.05
 
 
 def normalizar(valor: object) -> str | None:

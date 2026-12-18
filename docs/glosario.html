@@ -18,7 +18,7 @@
   <header class="masthead">
     <h1 class="titulo"><a href="index.html">EmoParse</a></h1>
     <p class="bajada">Análisis semiótico de emociones en discursos</p>
-    <p class="sello"><span>v0.7.0</span><span>Beta</span><span>Licencia MIT</span></p>
+    <p class="sello"><span>v0.8.0</span><span>Beta</span><span>Licencia MIT</span></p>
   </header>
 
   <nav class="nav" aria-label="Navegación del sitio">
@@ -29,6 +29,7 @@
       <li><a href="pipeline.html">Cómo funciona</a></li>
       <li><a href="periodistico.html">Artículos</a></li>
       <li><a href="digital.html">Posts y redes</a></li>
+      <li><a href="posicionamientos.html">Posicionamientos</a></li>
       <li><a href="tablero.html">El tablero</a></li>
       <li><a href="empezar.html">Empezar</a></li>
       <li><a href="comandos.html">Comandos</a></li>
@@ -42,7 +43,8 @@
       <li><a href="#emocion"><span class="num">4</span>La emoción y sus dimensiones</a></li>
       <li><a href="#relacional"><span class="num">5</span>La configuración relacional</a></li>
       <li><a href="#digital"><span class="num">6</span>Categorías del post</a></li>
-      <li><a href="#trabajo"><span class="num">7</span>Términos de funcionamiento</a></li>
+      <li><a href="#posiciones"><span class="num">7</span>Posicionamientos</a></li>
+      <li><a href="#trabajo"><span class="num">8</span>Términos de funcionamiento</a></li>
     </ol>
     <h2>Repositorio</h2>
     <ul>
@@ -174,10 +176,11 @@
       psicológico, un indicador cognitivo, uno de comportamiento, uno de valoración, la descripción de
       una situación, o una situación planteada para inducir la emoción en quien escucha.</dd>
 
-      <dt>Modo de existencia</dt>
-      <dd>El estatuto de realización de la emoción en el discurso. <em>Virtual</em>: posible, todavía
-      no convocada. <em>Actual</em>: insinuada sin realización plena. <em>Potencial</em>: disponible,
-      proyectada sobre un actor. <em>Realizado</em>: expresada o actuada.</dd>
+      <dt>Estatuto de realización</dt>
+      <dd>Cómo presenta el discurso la emoción. <em>Realizada</em>: alguien la experimenta.
+      <em>No realizada</em>: se la niega, se la teme o se la busca. <em>Disposicional</em>: es una
+      tendencia o un rasgo, sin un episodio concreto. <em>Indeterminada</em>: el texto no permite
+      decidirlo.</dd>
 
       <dt>Foria</dt>
       <dd>La orientación de valor de la emoción. <em>Eufórica</em>, del lado de lo agradable;
@@ -259,7 +262,32 @@
       sin experimentarlas.</dd>
     </dl>
 
-    <h2 id="trabajo"><span class="num">7</span>Términos de funcionamiento</h2>
+    <h2 id="posiciones"><span class="num">7</span>Posicionamientos</h2>
+
+    <dl class="defs">
+      <dt>Posición</dt>
+      <dd>Una valoración a favor, en contra o ambivalente, a cargo de una voz identificada y sostenida
+      por palabras del texto. Es distinta de una emoción: «el aumento es injustificado» toma posición
+      sin decir qué siente nadie.</dd>
+
+      <dt>Voz</dt>
+      <dd>Quién se hace cargo de una valoración. Puede ser quien enuncia o alguien citado. Si el texto
+      no permite saberlo, queda indeterminada.</dd>
+
+      <dt>Objeto</dt>
+      <dd>Aquello que se valora: una medida, una persona, un hecho, una idea. No surge de una lista
+      previa.</dd>
+
+      <dt>Quien interviene en el objeto</dt>
+      <dd>Un actor nombrado dentro del objeto sin ser lo valorado. En «la gestión de la crisis que hizo
+      el Gobierno», lo valorado es la gestión.</dd>
+
+      <dt>Coincidencia y conflicto</dt>
+      <dd>Dos actores coinciden cuando valoran un mismo objeto en el mismo sentido, y se enfrentan cuando
+      lo hacen en sentido contrario.</dd>
+    </dl>
+
+    <h2 id="trabajo"><span class="num">8</span>Términos de funcionamiento</h2>
 
     <dl class="defs">
       <dt>Modelo de lenguaje</dt>
@@ -282,6 +310,14 @@
       <dt>Corrida</dt>
       <dd>Una ejecución del análisis sobre un corpus, identificada con un nombre y archivada en un
       archivo propio junto con las versiones de todo lo que usó.</dd>
+
+      <dt>Recorte</dt>
+      <dd>La parte de una corrida que se elige mirar en el tablero: un período, una cuenta, una sección
+      o algunos textos. No modifica la corrida.</dd>
+
+      <dt>Versión</dt>
+      <dd>Un conjunto de prompts, heurísticas u ontologías modificados y guardados con un nombre. Se
+      prueba en una corrida aparte, sin tocar los originales.</dd>
 
       <dt>Metadata de género</dt>
       <dd>Datos que acompañan al texto y dependen de su género. En un artículo pueden ser el medio,

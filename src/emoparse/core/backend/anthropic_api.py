@@ -41,7 +41,9 @@ class AnthropicBackend(LLMBackend):
         self._base_url = str(self._cfg.get("base_url") or _DEFAULT_BASE_URL).rstrip("/")
         self._version = str(self._cfg.get("anthropic_version") or _DEFAULT_VERSION)
         self._default_max_tokens = int(self._cfg.get("max_tokens", _DEFAULT_MAX_TOKENS))
-        self._default_temperature = float(self._cfg.get("temperature", _DEFAULT_TEMPERATURE))
+        # Un `temperature: null` explícito la omite: algunos modelos no la admiten.
+        configurada = self._cfg.get("temperature", _DEFAULT_TEMPERATURE)
+        self._default_temperature = None if configurada is None else float(configurada)
         self._timeout = float(self._cfg.get("timeout") or _DEFAULT_TIMEOUT)
 
         api_key = self._resolve_api_key()
@@ -98,9 +100,10 @@ class AnthropicBackend(LLMBackend):
         payload: dict[str, Any] = {
             "model": self._model_id,
             "max_tokens": eff_max_tokens,
-            "temperature": eff_temp,
             "messages": [{"role": "user", "content": user}],
         }
+        if eff_temp is not None:
+            payload["temperature"] = eff_temp
         if system:
             payload["system"] = system
         if stop:

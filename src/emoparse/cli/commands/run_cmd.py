@@ -28,6 +28,8 @@ import pandas as pd
 from loguru import logger
 
 from emoparse.config import ConfigError, load_config
+from emoparse.config.models import con_marca
+from emoparse.core import versiones
 from emoparse.genres import (
     Genre,
     GenreRegistryError,
@@ -161,6 +163,17 @@ def handle(args: argparse.Namespace) -> int:
                 f"{', '.join(agregar)} (genre.technoparse=True)."
             )
 
+    if "valoraciones" in enabled:
+        from emoparse.pipeline.valoraciones import Origen
+
+        try:
+            if getattr(args, "budget_tokens", None) is not None:
+                raise ValueError("`valoraciones` no admite --budget-tokens.")
+            Origen.desde_config(cfg).comprobar()
+        except ValueError as e:
+            logger.error(str(e))
+            return 1
+
     emotion_scope = None if args.prepare_only else _collect_emotion_scope(args)
     if emotion_scope is not None:
         logger.info(
@@ -185,18 +198,31 @@ def handle(args: argparse.Namespace) -> int:
         return 1
     loader = KnowledgeLoader(knowledge_dir)
 
-    with PipelineRunner(
-        run_id=args.run_id,
-        config=cfg,
-        knowledge=loader,
-        db_path=db_path,
-        enabled_stages=enabled,
-        genre=genre,
-        emotion_scope=emotion_scope,
-        embed_context=bool(getattr(args, "embed", False)),
-        selection=seleccion,
-        token_budget=budget_tokens,
-    ) as runner:
+    version = None
+    if nombre := getattr(args, "con_version", None):
+        try:
+            version = versiones.abrir(nombre)
+        except versiones.VersionError as e:
+            logger.error(str(e))
+            return 1
+        cfg = con_marca(cfg, version.nombre)
+        logger.info(f"[run] Con la versión {version.nombre}: {len(version.claves)} texto(s).")
+
+    with (
+        versiones.usar(version),
+        PipelineRunner(
+            run_id=args.run_id,
+            config=cfg,
+            knowledge=loader,
+            db_path=db_path,
+            enabled_stages=enabled,
+            genre=genre,
+            emotion_scope=emotion_scope,
+            embed_context=bool(getattr(args, "embed", False)),
+            selection=seleccion,
+            token_budget=budget_tokens,
+        ) as runner,
+    ):
         runner.ingest(df_input)
         _registrar_alcance(db_path, resumen_seleccion, n_input, len(df_input))
         if posts_bundle is not None:
@@ -463,6 +489,15 @@ def register(subparsers: argparse._SubParsersAction) -> None:
             "filtros de payload empiezan a regir después de que su stage "
             "productora queda completa. Ver data/ejemplos/seleccion.yaml y "
             "seleccion_payload_v070.yaml."
+        ),
+    )
+    p.add_argument(
+        "--con-version",
+        metavar="NOMBRE",
+        default=None,
+        help=(
+            "Usa los prompts, heurísticas y ontologías de una versión guardada en "
+            "versiones/. Se crean en el tablero, Taller, Edición."
         ),
     )
     p.add_argument(

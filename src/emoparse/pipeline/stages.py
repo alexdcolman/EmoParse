@@ -318,13 +318,15 @@ class SummarizerStage(_DiscursoStage):
         discursos_repo: DiscursosRepository,
         agent_version: str | None = None,
         genre_context_provider: GenreContextProvider | None = None,
+        hilo_context_provider: Any | None = None,
     ) -> None:
         super().__init__(agent, discursos_repo, agent_version=agent_version)
         self._genre_context = genre_context_provider
+        self._hilo_context = hilo_context_provider
 
     def _augment_input(self, codigo: str, row_dict: dict[str, Any]) -> dict[str, Any]:
         return _inject_genre_context(
-            row_dict,
+            _inject_contexto_hilo(codigo, row_dict, self._hilo_context),
             stage="summarizer",
             provider=self._genre_context,
         )
@@ -1254,7 +1256,9 @@ def _dedupe_emociones(emos: list[Any]) -> list[Any]:
             str(emo.get("tipo_emocion") or "").strip().lower(),
             canonical_slug(str(emo.get("experienciador") or "")),
             canonical_slug(str(emo.get("fuente_inferencia") or "")),
-            str(emo.get("modo_existencia") or "").strip().lower(),
+            str(emo.get("estatuto_realizacion") or emo.get("modo_existencia") or "")
+            .strip()
+            .lower(),
         )
         if clave in vistos:
             continue
@@ -1335,6 +1339,7 @@ class ExplodeEmotionsStage(Stage):
                         "experienciador_marca": emo.get("experienciador_marca", ""),
                         "tipo_emocion": emo.get("tipo_emocion", ""),
                         "modo_existencia": emo.get("modo_existencia", ""),
+                        "estatuto_realizacion": emo.get("estatuto_realizacion"),
                         "fuente_marca": emo.get("fuente_marca", ""),
                         "fuente_inferencia": emo.get("fuente_inferencia", ""),
                         "tipo_configuracion": emo.get("tipo_configuracion"),
@@ -2945,6 +2950,7 @@ class CharacterizerStage(Stage):
             "tipo_atribucion_justificacion": row.get("tipo_atribucion_justificacion"),
             "temporalidad": row.get("temporalidad"),
             "temporalidad_justificacion": row.get("temporalidad_justificacion"),
+            "hipotetica": row.get("hipotetica"),
             "aspecto": row.get("aspecto"),
             "aspecto_justificacion": row.get("aspecto_justificacion"),
         }

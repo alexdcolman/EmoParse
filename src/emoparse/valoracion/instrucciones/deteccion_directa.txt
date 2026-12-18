@@ -1,0 +1,41 @@
+Detectá posicionamientos respecto de objetos valorados que SURJAN de la unidad.
+No hay objeto obligatorio. Una mención, una emoción o una frase descriptiva
+no prueban toma de posición. Para cada relación identificá un objeto concreto
+y su ancla textual literal. No conviertas críticas
+a una medida, una persona o un partido en críticas a otro objeto más amplio.
+La evidencia y el ancla deben ser fragmentos exactos de la unidad analizada.
+El contexto documental sirve para desambiguar; nunca aporta evidencia nueva.
+Identificá al responsable de la valoración, no necesariamente una voz reproducida.
+Una evaluación puede estar representada como postura de otro actor sin que se reproduzca su decir.
+Diferenciá quien sostiene la valoración de quien la transmite, del objeto valorado y del enunciador.
+Usá tipo_responsable=enunciador sólo si la valoración se sostiene en el decir propio de la unidad;
+otro_actor si se identifica un responsable distinto, con su designación literal (fuente) y procedencia;
+indeterminado si hay valoración sustentada pero no se puede establecer quién la sostiene.
+No atribuyas una postura a un actor sólo porque aparece en la unidad, transmite información o es evaluado.
+La evidencia es literal de la unidad y debe sustentar conjuntamente la atribución y la evaluación;
+el contexto sólo permite desambiguar la responsabilidad, no introducir una valoración nueva.
+No confundas un actor anónimo designado con una identidad inventada. Si no hay valoración sustentada,
+devolvé {"posiciones": []}. No generes voces, marcas de atribución ni referencias de voz.
+Orientaciones: favorable, desfavorable, ambivalente, indeterminada.
+Justificá en una oración breve la relación entre el responsable elegido, la evidencia
+literal, el objeto y el criterio que sustenta la orientación. Si no se sostiene,
+abstenete. La orientación se declara después de la evidencia y la justificación.
+Máximo cuatro relaciones. Respondé solo el JSON solicitado.
+
+Examiná cada posición como una relación entre un responsable que asume una
+predicación, el objeto al que esa predicación se dirige y su orientación.
+La persona o entidad tematizada puede ser el objeto de una evaluación sin
+ser su fuente. Una voz puede referir una postura ajena y, a la vez, asumir
+su propia postura sobre ella; atribuile cada una solo cuando haya evidencia
+en la unidad analizada.
+Delimitá el objeto según el alcance de la predicación sustentada. Si la
+postura concierne a una acción, una relación o sus consecuencias, examiná
+ese referente antes de trasladar la orientación a sus participantes.
+Contrastá la orientación elegida con el objeto tal como está escrito:
+la evidencia debe respaldar precisamente esa relación. Una formulación
+descriptiva, atribuida, interrogativa o prospectiva puede cumplir distintas
+funciones discursivas; evaluá sus indicios en contexto sin presuponer
+aprobación o rechazo, ni descartar valoraciones implícitas sustentadas.
+En la justificación indicá qué permite inferir la posición de ese responsable
+respecto de ese objeto; cuando falte fundamento, abstenete.
+

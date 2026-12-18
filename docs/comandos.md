@@ -24,10 +24,11 @@ Carga la config, ingesta los discursos del input, y ejecuta todas las stages hab
 | `--input, -i` | INPUT | requerido | Path al CSV/JSON de discursos. |
 | `--run-id` | RUN_ID | requerido | Identificador único del run. |
 | `--db` | DB |  | Path al .sqlite del run. Default: <runs_dir>/<run_id>.sqlite. |
-| `--stages` | STAGES |  | Lista comma-separated de stages a correr. Válidas: technoparse,emoji_affect,hashtag_semiotics,tecno_usage,vision_describe,summarizer,metadata,enunciation,actors,emotions,emotions_pass2,explode_emotions,deixis,modalidad,normalize_emotions,characterizer,reframing,actants,judge,semas. Si se omite, se usan las stages por default; el género puede sumar etapas propias. Un --stages explícito se respeta tal como fue escrito y debe incluir las dependencias duras. |
+| `--stages` | STAGES |  | Lista comma-separated de stages a correr. Válidas: technoparse,emoji_affect,hashtag_semiotics,tecno_usage,vision_describe,summarizer,metadata,enunciation,actors,emotions,emotions_pass2,explode_emotions,deixis,modalidad,normalize_emotions,characterizer,reframing,actants,judge,semas,valoraciones. Si se omite, se usan las stages por default; el género puede sumar etapas propias. Un --stages explícito se respeta tal como fue escrito y debe incluir las dependencias duras. |
 | `--prepare-only` |  |  | Crea o amplía la DB con la ingesta y la segmentación del corpus, sin ejecutar stages ni cargar modelos. Se puede combinar con --resume mientras la base siga siendo de preparación. |
 | `--genre` | GENRE |  | ID del género de discurso a aplicar. Default: 'discurso_presidencial'. Los géneros disponibles dependen de los entry-points 'emoparse.genres' instalados. El género determina los roles enunciativos válidos, la unidad de chunking (frase/parrafo/documento), y opcionalmente overrides de modelos y batch_sizes. |
 | `--select` | ARCHIVO.YAML |  | Archivo YAML que acota qué unidades se analizan. Admite campos del input y payloads de stages previas con notación punto, por ejemplo metadata.tipo_discurso o enunciation.enunciador. Los filtros de payload empiezan a regir después de que su stage productora queda completa. Ver data/ejemplos/seleccion.yaml y seleccion_payload_v070.yaml. |
+| `--con-version` | NOMBRE |  | Usa los prompts, heurísticas y ontologías de una versión guardada en versiones/. Se crean en el tablero, Taller, Edición. |
 | `--mapping` | ARCHIVO.YAML |  | Mapping YAML para adaptar un CSV tabular de terceros sin reescribirlo. Define encoding, delimitador, fila de encabezado y columnas de origen. Puede generarse con `emoparse ingest-map`. |
 | `--enunciador` |  |  | Acota la detección de emociones (ambos pases) a las del enunciador. Combinable con --enunciatarios y --actores (se unen). Si no se pasa ninguna de las tres, se analizan todos los experienciadores. |
 | `--enunciatarios` |  |  | Acota la detección de emociones (ambos pases) a las de los enunciatarios. |
@@ -145,6 +146,36 @@ Read-only por default (no ejecuta nada sin flags). Con --reset, borra todos los 
 | `--db` | DB | requerido | Path al .sqlite del run. |
 | `--reset` |  |  | Borra todos los semas existentes (propuestos y humanos). No hay vuelta atrás. |
 
+## `emoparse valorar`
+
+Analiza qué se valora, a favor o en contra, quién lo hace y con qué palabras, y guarda el resultado en la corrida. Usa Gemma 4 31B mediante llama-server. Si se interrumpe, la misma orden continúa donde quedó. La primera vez hay que preparar el analizador sintáctico con `python -m emoparse.valoracion preparar`.
+
+| Opción | Valor | Default | Qué hace |
+|---|---|---|---|
+| `--db` | DB | requerido | Path al .sqlite de la corrida. |
+| `--binario` | BINARIO |  | Ruta a llama-server; se inicia y se cierra solo. Default: EMOPARSE_LLAMA_SERVER. |
+| `--url` | URL |  | Servidor ya iniciado, en lugar de --binario. |
+| `--maximo` | N |  | Analizar como mucho N unidades pendientes. |
+| `--genero` | GENERO |  | Género de la corrida, si es anterior a que se guardara en la base. |
+| `--importar` | CARPETA |  | No analiza: suma los resultados que `python -m emoparse.valoracion analizar --base` dejó en esa carpeta para esta misma corrida. |
+
+## `emoparse rehacer`
+
+Copia los textos elegidos de una corrida, borra lo que dejó una etapa y la vuelve a ejecutar con otra versión de sus prompts, heurísticas u ontologías. La corrida de origen no se modifica. El modelo y la configuración son los que guardó esa corrida.
+
+| Opción | Valor | Default | Qué hace |
+|---|---|---|---|
+| `--pedido` | ARCHIVO |  | Pedido armado en Taller, Edición. |
+| `--db` | DB |  | Path al .sqlite de la corrida de origen. |
+| `--etapa` | ETAPA |  | Etapa que se rehace, por ejemplo emotions o characterizer. |
+| `--con-version` | NOMBRE |  | Versión guardada en versiones/. Sin esto, se rehace sin cambios: sirve para ver cuánto varía el modelo por su cuenta. |
+| `--textos` | CODIGO |  | Textos. Default: todos. |
+| `--recorte` | NOMBRE |  | Recorte guardado en el tablero. |
+| `--siguientes` |  |  | Rehace también las etapas que dependen de ésta y que la corrida tenía. |
+| `--nombre` | NOMBRE |  | Nombre de la corrida nueva. |
+| `--config` | CONFIG |  | Otra configuración. Default: la que guardó la corrida. |
+| `--solo-preparar` |  |  | Crea la corrida sin ejecutar nada. |
+
 ## `emoparse export`
 
 Genera cuatro CSVs en el directorio de salida: discursos.csv, metadata_genero.csv, frases.csv y emociones.csv. La metadata propia del género se exporta en formato largo, con etiquetas y presencia por campo. Los payloads de stages a nivel discurso se flatten a columnas; los de frases se preservan como JSON strings.
@@ -153,6 +184,34 @@ Genera cuatro CSVs en el directorio de salida: discursos.csv, metadata_genero.cs
 |---|---|---|---|
 | `--db` | DB | requerido | Path al .sqlite del run. |
 | `--output-dir` | OUTPUT_DIR | requerido | Directorio donde escribir los CSVs. Se crea si no existe. |
+
+## `emoparse informe`
+
+Deja un HTML con gráficos explicados, donde cada cifra abre los textos que la sostienen, el mismo texto en Markdown y un CSV con las unidades de cada cifra. Las plantillas están en knowledge/informes.json.
+
+| Opción | Valor | Default | Qué hace |
+|---|---|---|---|
+| `--db` | DB | requerido | Path al .sqlite de la corrida. |
+| `--plantilla` | PLANTILLA | panorama | panorama (default), posicionamientos, circulacion, comparacion o una propia. |
+| `--out` | CARPETA |  | Dónde dejarlo. Default: la carpeta actual. |
+| `--agrupar` | POR |  | Con qué se arman los grupos: cuentas, seccion, autoria, hashtags, hilos, documentos. |
+| `--comparar` | ('UNO', 'OTRO') |  | Con --plantilla comparacion: los dos grupos. Default: los dos con más textos. |
+| `--word` |  |  | Además, un documento de Word con los gráficos. Necesita python-docx y kaleido. |
+| `--imagenes` |  |  | Además, un ZIP con cada gráfico como imagen. Necesita python-docx y kaleido. |
+| `--sin-graficos` |  |  | Sólo el texto. |
+| `--sin` | PARTE |  | Secciones, por su título, o gráficos, por su identificador, que no van. |
+
+## `emoparse precios`
+
+Los usa la lectura opcional de informes para calcular cuánto puede costar. Sin opciones, sólo los muestra. La lista pública es de terceros (LiteLLM): conviene confirmar el precio en el sitio del proveedor.
+
+| Opción | Valor | Default | Qué hace |
+|---|---|---|---|
+| `--actualizar` |  |  | Baja la lista pública vigente. |
+| `--modelo` | MODELO |  | Pone a mano el precio de un modelo. |
+| `--proveedor` | openai \| anthropic |  | Con --modelo. |
+| `--entrada` | USD |  | Por millón de tokens. |
+| `--salida` | USD |  | Por millón de tokens. |
 
 ## `emoparse validate`
 
@@ -242,7 +301,7 @@ Construye grafos de interacción (reply, mention, rt, qt, hashtag_co) desde los 
 
 ## `emoparse follows`
 
-Pide a la fuente a quién sigue cada cuenta del corpus y persiste como grafo 'follow' las aristas internas al corpus. Habilita el análisis de comunidades y cliques por seguimiento en `emoparse network` y en la tab Red.
+Pide a la fuente a quién sigue cada cuenta del corpus y persiste como grafo 'follow' las aristas internas al corpus. Habilita el análisis de comunidades y cliques por seguimiento en `emoparse network` y en el tablero, Redes.
 
 | Opción | Valor | Default | Qué hace |
 |---|---|---|---|
@@ -284,7 +343,7 @@ Evaluación humana y regresión semántica del análisis emocional.
 
 ## `emoparse app`
 
-Inicia el servidor Streamlit y abre el dashboard en el navegador. Equivalente a: streamlit run src/emoparse/app/__main__.py
+Inicia el tablero y lo abre en el navegador. Equivalente a: streamlit run src/emoparse/app/__main__.py
 
 | Opción | Valor | Default | Qué hace |
 |---|---|---|---|

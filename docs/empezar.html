@@ -18,7 +18,7 @@
   <header class="masthead">
     <h1 class="titulo"><a href="index.html">EmoParse</a></h1>
     <p class="bajada">Análisis semiótico de emociones en discursos</p>
-    <p class="sello"><span>v0.7.0</span><span>Beta</span><span>Licencia MIT</span></p>
+    <p class="sello"><span>v0.8.0</span><span>Beta</span><span>Licencia MIT</span></p>
   </header>
 
   <nav class="nav" aria-label="Navegación del sitio">
@@ -29,6 +29,7 @@
       <li><a href="pipeline.html">Cómo funciona</a></li>
       <li><a href="periodistico.html">Artículos</a></li>
       <li><a href="digital.html">Posts y redes</a></li>
+      <li><a href="posicionamientos.html">Posicionamientos</a></li>
       <li><a href="tablero.html">El tablero</a></li>
       <li><a href="empezar.html" aria-current="page">Empezar</a></li>
       <li><a href="comandos.html">Comandos</a></li>
@@ -43,7 +44,8 @@
       <li><a href="#primer-analisis"><span class="num">5</span>Un primer análisis</a></li>
       <li><a href="#posts"><span class="num">6</span>Un corpus de posts</a></li>
       <li><a href="#comandos"><span class="num">7</span>Los comandos</a></li>
-      <li><a href="#problemas"><span class="num">8</span>Si algo falla</a></li>
+      <li><a href="#posiciones"><span class="num">8</span>Sumar posicionamientos</a></li>
+      <li><a href="#problemas"><span class="num">9</span>Si algo falla</a></li>
     </ol>
     <h2>Repositorio</h2>
     <ul>
@@ -118,6 +120,7 @@ pip install -e ".[llamacpp,ui,scraping]"</code></pre>
         <tr><td><code>lmstudio</code></td><td>Usar modelos a través de LM Studio, mediante su API compatible con OpenAI.</td></tr>
         <tr><td><code>openai</code> / <code>anthropic</code></td><td>Usar APIs remotas de forma explícita por stage. No requieren un extra de Python.</td></tr>
         <tr><td><code>ui</code></td><td>El tablero de exploración.</td></tr>
+        <tr><td><code>informes</code></td><td>Descargar informes en Word y gráficos como imagen.</td></tr>
         <tr><td><code>scraping</code></td><td>Bajar discursos presidenciales y artículos periodísticos de sitios web.</td></tr>
         <tr><td><code>nlp</code></td><td>Análisis gramatical, que usa la etapa de modalidad referencial.</td></tr>
         <tr><td><code>bluesky</code></td><td>Adquirir posts de Bluesky. Mastodon no requiere agregado.</td></tr>
@@ -375,7 +378,14 @@ emoparse network --db runs/tarifazo01.sqlite \
     <a href="comandos.html">Comandos</a>. Todos aceptan además <code>--help</code>, que imprime lo
     mismo en la consola.</p>
 
-    <h2 id="problemas"><span class="num">8</span>Si algo falla</h2>
+    <h2 id="posiciones"><span class="num">8</span>Sumar posicionamientos</h2>
+
+    <p>A una corrida terminada se le puede sumar un análisis de qué se valora, a favor o en contra, y
+    quién lo hace. El repositorio incluye un ejemplo ya resuelto que se abre en el tablero sin placa de
+    video ni modelos. Los comandos están en
+    <a href="posicionamientos.html#ver">Posicionamientos</a>.</p>
+
+    <h2 id="problemas"><span class="num">9</span>Si algo falla</h2>
 
     <h3>Se queda sin memoria al cargar el modelo</h3>
     <p>Hay tres salidas, de menor a mayor pérdida: reducir cuánto del modelo se carga en la placa de

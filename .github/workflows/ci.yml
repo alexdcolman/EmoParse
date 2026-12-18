@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "version-*"]
   pull_request:
 
 permissions:
@@ -80,7 +80,7 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Instalar proyecto y dependencias de pruebas
-        run: python -m pip install -e ".[dev,scraping,ui]"
+        run: python -m pip install -e ".[dev,scraping,ui,informes,network]"
 
       - name: Contratos permanentes
         run: python -m pytest tests/contrato -q

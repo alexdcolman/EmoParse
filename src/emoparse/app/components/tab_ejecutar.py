@@ -22,12 +22,10 @@ import streamlit as st
 
 def render(db_path: Path) -> None:
     """Renderiza el constructor de comandos."""
-    st.markdown("# Ejecutar")
     st.markdown(
         "<p style='color:var(--text-dim);margin-top:-0.5rem;'>"
-        "Armá el comando y copialo a tu terminal. Esta sección no ejecuta "
-        "nada: el pipeline corre en CLI, que es lo robusto para un proceso "
-        "largo con GPU.</p>",
+        "Elegí las opciones y copiá el comando en tu terminal. Desde acá no se "
+        "ejecuta nada.</p>",
         unsafe_allow_html=True,
     )
     st.markdown("<hr class='ep-divider'>", unsafe_allow_html=True)
@@ -68,7 +66,7 @@ def _form_run(db_path: Path) -> list[str]:
         run_id = st.text_input("Run id", value=db_path.stem)
     with col2:
         input_path = st.text_input("Input (CSV / JSON / JSONL)", value="")
-        genero = st.selectbox("Género", generos, index=_indice_tuit(generos))
+        genero = st.selectbox("Género", generos, index=_indice_del_run(db_path, generos))
 
     default_stages, todas = _stages_del_genero(genero)
     modo = st.radio(
@@ -84,6 +82,7 @@ def _form_run(db_path: Path) -> list[str]:
             default=default_stages,
             help="El orden lo resuelve el pipeline; elegí cuáles correr. "
             "Las dependencias duras se validan al ejecutar.",
+            placeholder="Elegir",
         )
 
     resume = st.checkbox(
@@ -130,6 +129,7 @@ def _form_network(db_path: Path) -> list[str]:
             help="Requieren corpus de posts. Para un corpus de discursos, "
             "dejá esto vacío y usá los análisis de similitud.",
             disabled=not tiene_posts,
+            placeholder="Elegir",
         )
         cliques = st.checkbox("Cliques (vínculos recíprocos)", disabled=not tiene_posts)
         flujo = st.checkbox("Flujo emocional entre comunidades", disabled=not tiene_posts)
@@ -177,7 +177,7 @@ def _form_follows(db_path: Path) -> list[str]:
 
 def _form_status(db_path: Path) -> list[str]:
     """Comando `emoparse status`."""
-    st.caption("Estado de cada stage del run (también en la tab Estado).")
+    st.caption("Estado de cada stage del run (también en «La corrida, Estado»).")
     return ["emoparse", "status", "--db", str(db_path)]
 
 
@@ -224,29 +224,18 @@ def _titulo_comando(c: str) -> str:
 
 
 def _generos_disponibles() -> list[str]:
-    """Géneros registrados, con fallback a los built-in.
+    """Géneros registrados, incluidos los que agregue un plugin."""
+    from emoparse.genres import all_genres
 
-    El registry puede exponer la lista con distintos nombres según versión;
-    se prueban los candidatos y, si ninguno responde, se usan los built-in.
-    La UI nunca se rompe por esto: es solo para poblar el selector.
-    """
-    import emoparse.genres as genres_mod
-
-    for nombre in ("available_genres", "list_genres", "registered_genres"):
-        fn = getattr(genres_mod, nombre, None)
-        if callable(fn):
-            try:
-                generos = list(fn())
-                if generos:
-                    return sorted(str(g) for g in generos)
-            except Exception:
-                pass
-    return ["discurso_presidencial", "tuit"]
+    return sorted(all_genres())
 
 
-def _indice_tuit(generos: list[str]) -> int:
-    """Índice de 'tuit' si está, para preseleccionarlo; 0 si no."""
-    return generos.index("tuit") if "tuit" in generos else 0
+def _indice_del_run(db_path: Path, generos: list[str]) -> int:
+    """Posición del género de la corrida abierta; la primera si no se conoce."""
+    from emoparse.app import data
+
+    genero = data.get_genre_presentation(db_path)
+    return generos.index(genero.genre_id) if genero and genero.genre_id in generos else 0
 
 
 def _stages_del_genero(genero: str | None) -> tuple[list[str], list[str]]:

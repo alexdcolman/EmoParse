@@ -101,8 +101,8 @@ abrir y exportar un run aunque el plugin que lo produjo ya no esté instalado.
 
 El tablero usa esa declaración de dos maneras:
 
-- la tab **Revisión** muestra un bloque de datos propios del género y omite valores ausentes;
-- la tab **Tabla**, en el nivel discursos, presenta esos campos con sus etiquetas legibles sin
+- la página **Revisar, Emociones** muestra un bloque de datos propios del género y omite valores ausentes;
+- la página **Leer y buscar, Tabla**, en el nivel discursos, presenta esos campos con sus etiquetas legibles sin
   cambiar los nombres estables usados al descargar el CSV.
 
 `emoparse export` mantiene los campos dentro de `discursos.csv` con el prefijo `input__` y agrega
@@ -168,6 +168,6 @@ requiere declarar su tabla o join, la expresión del código de discurso, la col
 de completitud. La traducción de operaciones a `json_extract` vive en `pipeline.filter_sql` y se
 comparte con las políticas declarativas de reintento.
 
-El alcance calculado se persiste por stage en `stage_selector_scope`. `emoparse status` y la tab
+El alcance calculado se persiste por stage en `stage_selector_scope`. `emoparse status` y la página
 Estado presentan `fuera` como una categoría distinta de `n/a`: lo primero fue excluido por una
 decisión de corrida y puede procesarse después; lo segundo no pertenece al universo de la stage.

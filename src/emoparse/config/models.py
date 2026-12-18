@@ -269,6 +269,16 @@ class LoggingConfig(BaseModel):
     retention: str = "7 days"
 
 
+def con_marca(config: RunConfig, marca: str) -> RunConfig:
+    """Suma una marca a las versiones de prompts y ontologías que anota la corrida.
+
+    También distingue las respuestas guardadas en la caché.
+    """
+    v = config.versions
+    nuevas = {c: f"{getattr(v, c) or ''}+{marca}" for c in ("prompt", "ontology")}
+    return config.model_copy(update={"versions": v.model_copy(update=nuevas)})
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 #  RunConfig — top-level
 # ══════════════════════════════════════════════════════════════════════════════

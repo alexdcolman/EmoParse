@@ -4,7 +4,7 @@ Detección
 - Registrá solo emociones con indicio léxico, sintáctico o situacional en la unidad. Si no hay evidencia, devolvé lista vacía.
 - Una emoción mencionada, negada, ausente o contenida en discurso ajeno no se atribuye automáticamente al enunciador.
 - La negación, ausencia o carencia de una emoción no licencia por sí sola otra emoción asociada u opuesta.
-- No repitas la misma emoción para el mismo experienciador y modo de existencia.
+- No repitas la misma emoción para el mismo experienciador y estatuto de realización.
 
 Experienciador, fuente y marcas
 - Cada emoción tiene un solo experienciador concreto. Si el emisor la siente, usá el referente indicado como Enunciador, no “hablante”, “autor” ni “enunciador”.
@@ -17,7 +17,7 @@ Categorías y configuración
 - `tipo_emocion` nombra una sola emoción canónica, en sustantivo y sin glosas, barras ni alternativas.
 - Elegí una sola configuración. Priorizá la marca directa: sustantivo, adjetivo o verbo psicológico; las configuraciones inferenciales se usan cuando no hay marca léxica directa.
 - Una predicación explícita `actor + verbo/estado emocional` conserva ese actor como experienciador; una matriz epistémica externa no cambia esa relación.
-- Las emociones atribuidas a audiencia o destinatarios son potenciales salvo que la unidad las presente como ya realizadas.
+- Una emoción atribuida a un destinatario puede ser realizada o no realizada; decide según lo afirmado sobre esa emoción, no por el rol del experienciador.
 
 Construcciones frecuentes
 - `agradecer` porta gratitud; una emoción nombrada en su complemento puede ser solo contenido ajeno.

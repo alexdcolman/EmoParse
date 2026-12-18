@@ -21,15 +21,28 @@ import plotly.io as pio
 
 #: Colores de chrome. Espejan las variables CSS de `app.styles`: los gráficos
 #: tienen que apoyarse sobre el mismo fondo que el marcado que los rodea.
-BG = "#0e0f13"
-SURFACE = "#16181f"
-BORDER = "#252730"
-ACCENT = "#c8a96e"
-ACCENT2 = "#7c9ec8"
-TEXT_DIM = "#8a8799"
-TEXT = "#e8e4dc"
-DIM = "#5a5d6e"
-FONT = "DM Mono, monospace"
+#: Son los del sitio de documentación: papel claro y tinta.
+BG = "#fcfcfa"
+SURFACE = "#fcfcfa"
+BORDER = "#dcded8"
+ACCENT = "#2e4551"
+ACCENT2 = "#5b7181"
+TEXT_DIM = "#55584f"
+TEXT = "#191a18"
+DIM = "#666a60"
+FONT = "IBM Plex Sans Condensed, Helvetica Neue, sans-serif"
+
+#: Colores para distinguir series que no son forias (discursos, actores).
+CATEGORIAS: tuple[str, ...] = (
+    "#2e4551",
+    "#b5651d",
+    "#6b4f7d",
+    "#4a7fa5",
+    "#8c3b5e",
+    "#6f7a2f",
+    "#3f8a8a",
+    "#7a5c43",
+)
 
 #: Nombre del template registrado en plotly.
 TEMPLATE = "emoparse"
@@ -45,20 +58,20 @@ def base_layout(**kwargs) -> dict:
         template=TEMPLATE,
         paper_bgcolor=BG,
         plot_bgcolor=SURFACE,
-        font=dict(family=FONT, color=TEXT_DIM, size=11),
+        font=dict(family=FONT, color=TEXT_DIM, size=13),
         xaxis=dict(gridcolor=BORDER, zerolinecolor=BORDER),
         yaxis=dict(gridcolor=BORDER, zerolinecolor=BORDER),
         legend=dict(
             bgcolor=SURFACE,
             bordercolor=BORDER,
             borderwidth=1,
-            font=dict(size=10),
+            font=dict(size=12),
         ),
         margin=dict(l=10, r=10, t=40, b=10),
         hoverlabel=dict(
             bgcolor=SURFACE,
             bordercolor=BORDER,
-            font=dict(family=FONT, size=11),
+            font=dict(family=FONT, size=13),
         ),
     )
     base.update(kwargs)
@@ -67,7 +80,7 @@ def base_layout(**kwargs) -> dict:
 
 def titulo(texto: str) -> dict:
     """Título de figura con el tratamiento tipográfico del dashboard."""
-    return dict(text=texto, font=dict(color=ACCENT, size=13))
+    return dict(text=texto, font=dict(color=ACCENT, size=15))
 
 
 def _registrar() -> None:
@@ -78,31 +91,31 @@ def _registrar() -> None:
         layout=dict(
             paper_bgcolor=BG,
             plot_bgcolor=SURFACE,
-            font=dict(family=FONT, color=TEXT_DIM, size=11),
+            font=dict(family=FONT, color=TEXT_DIM, size=13),
             xaxis=dict(
                 gridcolor=BORDER,
                 zerolinecolor=BORDER,
                 linecolor=BORDER,
-                tickfont=dict(family=FONT, size=10),
+                tickfont=dict(family=FONT, size=12),
             ),
             yaxis=dict(
                 gridcolor=BORDER,
                 zerolinecolor=BORDER,
                 linecolor=BORDER,
-                tickfont=dict(family=FONT, size=10),
+                tickfont=dict(family=FONT, size=12),
             ),
             legend=dict(
                 bgcolor=SURFACE,
                 bordercolor=BORDER,
                 borderwidth=1,
-                font=dict(family=FONT, size=10),
+                font=dict(family=FONT, size=12),
             ),
             hoverlabel=dict(
                 bgcolor=SURFACE,
                 bordercolor=BORDER,
-                font=dict(family=FONT, size=11),
+                font=dict(family=FONT, size=13),
             ),
-            colorway=[ACCENT, ACCENT2, TEXT_DIM, DIM],
+            colorway=list(CATEGORIAS),
         )
     )
 

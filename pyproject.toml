@@ -1,5 +1,5 @@
 # ══════════════════════════════════════════════════════════════════════════════
-#  EmoParse v0.6.5 — Project metadata
+#  EmoParse — Project metadata
 # ══════════════════════════════════════════════════════════════════════════════
 
 [build-system]
@@ -74,6 +74,13 @@ ui = [
     "streamlit>=1.55,<2",
     "plotly>=6,<7",
     "altair>=6,<7",
+]
+
+# ── Informes en Word e imágenes ───────────────────────────────────────────────
+# Las imágenes usan Chrome o Chromium. Si no hay, lo baja `kaleido_get_chrome`.
+informes = [
+    "python-docx>=1.1,<2",
+    "kaleido>=1,<2",
 ]
 
 # ── NLP ──────────────────────────────────────────────────────────────────────
@@ -156,7 +163,7 @@ dev = [
 
 # ── Instalación completa ─────────────────────────────────────────────────────
 all = [
-    "emoparse[llamacpp,lmstudio,ui,nlp,agents,scraping,scraping_selenium,bluesky,techno,analytics,network,embeddings,data,utils,dev]",
+    "emoparse[llamacpp,lmstudio,ui,informes,nlp,agents,scraping,scraping_selenium,bluesky,techno,analytics,network,embeddings,data,utils,dev]",
 ]
 
 [project.scripts]

@@ -15,6 +15,8 @@ from pathlib import Path
 import streamlit as st
 
 from emoparse.app import data as data_layer
+from emoparse.app.components import _emofilter
+from emoparse.app.components._seleccion import multiple
 from emoparse.viz import charts
 
 
@@ -24,11 +26,14 @@ def render(db_path: Path) -> None:
     Carga las emociones del run activo, permite seleccionar discursos
     y muestra distintas visualizaciones comparativas dentro de sub-tabs.
     """
-    st.markdown("### Comparación entre discursos")
-
-    df_em = data_layer.get_emociones_enriched(db_path)
+    df_em = data_layer.get_emociones_filtrables(db_path)
     if df_em.empty or "codigo" not in df_em.columns:
         st.info("No hay emociones cargadas para este run.")
+        return
+
+    df_em = _emofilter.filter_panel(df_em, key="comp_filtro")
+    if df_em.empty:
+        st.info("Ninguna emoción cumple esos filtros.")
         return
 
     corpus_posts = data_layer.has_posts(db_path)
@@ -46,12 +51,7 @@ def render(db_path: Path) -> None:
         st.info("Se necesitan al menos 2 discursos para comparar.")
         return
 
-    seleccionados = st.multiselect(
-        "Discursos a comparar",
-        codigos,
-        default=codigos[: min(4, len(codigos))],
-        key="comp_sel",
-    )
+    seleccionados = multiple("Discursos a comparar", codigos, inicial=4, key="comp_sel")
     if not seleccionados:
         st.info("Seleccioná al menos un discurso.")
         return
@@ -70,12 +70,12 @@ def render(db_path: Path) -> None:
     with subtab_perfil:
         normalize = st.toggle("Normalizar (proporciones)", value=True, key="comp_norm")
         fig = charts.perfil_comparado(df_em, seleccionados, normalize=normalize)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
     with subtab_radar:
         if len(seleccionados) > 5:
             st.markdown(
-                "<p style='font-size:0.78rem;color:var(--accent);'>"
+                "<p style='font-size:0.92rem;color:var(--accent);'>"
                 "Con más de 5 discursos el radar pierde legibilidad. "
                 "Considerá reducir la selección.</p>",
                 unsafe_allow_html=True,
@@ -87,14 +87,11 @@ def render(db_path: Path) -> None:
         )
         emo_ref = None
         if emociones_top:
-            emo_ref = st.multiselect(
-                "Emociones de referencia",
-                emociones_top,
-                default=emociones_top[: min(8, len(emociones_top))],
-                key="radar_emos",
+            emo_ref = multiple(
+                "Emociones de referencia", emociones_top, inicial=8, key="radar_emos"
             )
         fig = charts.radar_discurso(df_em, seleccionados, emociones_ref=emo_ref or None)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
     with subtab_traj:
         if corpus_posts:
@@ -104,7 +101,7 @@ def render(db_path: Path) -> None:
         else:
             n_bins = st.slider("Segmentos", 5, 20, 10, key="traj_bins")
             fig = charts.trayectoria_comparada(df_em, seleccionados, n_bins=n_bins)
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
 
     with subtab_timeline:
         if "discurso__fecha" not in df_em.columns:
@@ -128,7 +125,7 @@ def render(db_path: Path) -> None:
             # hashtag/hilo elegido) y no solo los discursos seleccionados:
             # representa una vista temporal global.
             fig = charts.timeline_corpus(df_tl, emocion=emocion)
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -159,18 +156,13 @@ def _render_trayectoria_conversaciones(db_path: Path, df_raw) -> None:
         st.info("Sin conversaciones para esa unidad.")
         return
     grupos = sorted(df_g["codigo"].unique().tolist())
-    sel = st.multiselect(
-        "Conversaciones",
-        grupos,
-        default=grupos[: min(4, len(grupos))],
-        key=f"traj_grupos_{modo}",
-    )
+    sel = multiple("Conversaciones", grupos, inicial=4, key=f"traj_grupos_{modo}")
     if not sel:
         st.info("Seleccioná al menos una conversación.")
         return
     n_bins = st.slider("Segmentos", 5, 20, 10, key="traj_bins_conv")
     fig = charts.trayectoria_comparada(df_g, sel, n_bins=n_bins)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 
 def _filtrar_timeline(db_path: Path, df_raw):

@@ -12,6 +12,8 @@ from typing import Any
 
 from loguru import logger
 
+from emoparse.core import versiones
+from emoparse.core.recursos import avisar
 from emoparse.knowledge.genre_filter import filtrar_ontologia_por_genero
 
 
@@ -283,11 +285,20 @@ class KnowledgeLoader:
     # ── Helpers internos ─────────────────────────────────────────────────────
 
     def _resolve(self, filename: str) -> Path:
-        """Resuelve filename relativo a knowledge_dir."""
+        """Dónde está filename, en la versión activa o en knowledge_dir, y avisa que se va a usar."""
         p = Path(filename)
-        if p.is_absolute():
-            return p
-        return (self._dir / filename).resolve()
+        tipo = "heuristica" if p.suffix == ".md" else "conocimiento"
+        nombre = p.name if p.is_absolute() else filename
+        path = versiones.reemplazo(tipo, nombre) or (
+            p if p.is_absolute() else (self._dir / filename).resolve()
+        )
+        if path.is_file():
+            avisar(tipo, nombre, lambda: path.read_text(encoding="utf-8"))
+        return path
+
+    def load_json(self, filename: str) -> dict[str, Any]:
+        """Un archivo JSON tal cual está, sin formatearlo."""
+        return self._read_json(self._resolve(filename))
 
     @staticmethod
     def _read_json(path: Path) -> dict[str, Any]:

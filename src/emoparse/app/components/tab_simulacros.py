@@ -18,6 +18,7 @@ import streamlit as st
 from emoparse.app import _knowledge, styles
 from emoparse.app import data as data_layer
 from emoparse.app._textmatch import matches, normalize, parse_query
+from emoparse.app.components import _emofilter
 
 #: Opciones tipadas de actantes, tomadas del esquema como fuente de verdad.
 try:
@@ -68,7 +69,7 @@ def _color(role: str) -> str:
 
 def _lbl(text: str, role: str) -> str:
     """Etiqueta coloreada por rol para los selectores."""
-    return f"<span style='font-size:0.78rem;font-weight:600;color:{_color(role)};'>{text}</span>"
+    return f"<span style='font-size:0.92rem;font-weight:600;color:{_color(role)};'>{text}</span>"
 
 
 _PAGE = 20
@@ -77,7 +78,6 @@ _CUALQUIERA = "(cualquiera)"
 
 def render(db_path: Path) -> None:
     """Renderiza la tab de simulacros de emoción."""
-    st.markdown("### Simulacros de emoción")
     st.caption(
         "Cada simulacro es la descripción analítica de una emoción con sus "
         "funciones actanciales. Filtrá por tipo de actante, por semas del "
@@ -93,6 +93,13 @@ def render(db_path: Path) -> None:
         return
 
     # ── Filtros ───────────────────────────────────────────────────────────────
+    filas = _emofilter.filtrar_filas(
+        db_path, df.to_dict(orient="records"), key="sim_filtro", unidad="frase_idx"
+    )
+    df = pd.DataFrame(filas, columns=df.columns)
+    if df.empty:
+        st.info("Ninguna emoción cumple esos filtros.")
+        return
     emociones = sorted(e for e in df["tipo_emocion_canonico"].dropna().unique() if str(e).strip())
     semas_vocab = _knowledge.semas_list()
 
@@ -105,10 +112,12 @@ def render(db_path: Path) -> None:
     c1, c2 = st.columns(2)
     with c1:
         st.markdown(_lbl("Emoción", "emocion"), unsafe_allow_html=True)
-        emo_sel = st.multiselect("Emoción", emociones, key="sim_emo", label_visibility="collapsed")
+        emo_sel = st.multiselect(
+            "Emoción", emociones, key="sim_emo", label_visibility="collapsed", placeholder="Elegir"
+        )
     with c2:
         st.markdown(
-            "<span style='font-size:0.78rem;color:var(--text-dim);'>Semas</span>",
+            "<span style='font-size:0.92rem;color:var(--text-dim);'>Semas</span>",
             unsafe_allow_html=True,
         )
         sc1, sc2 = st.columns(2)
@@ -119,6 +128,7 @@ def render(db_path: Path) -> None:
                 semas_vocab,
                 key="sim_exp_semas",
                 label_visibility="collapsed",
+                placeholder="Elegir",
             )
         with sc2:
             st.markdown(_lbl("Fuente", "fuente"), unsafe_allow_html=True)
@@ -127,10 +137,11 @@ def render(db_path: Path) -> None:
                 semas_vocab,
                 key="sim_fte_semas",
                 label_visibility="collapsed",
+                placeholder="Elegir",
             )
 
     st.markdown(
-        "<span style='font-size:0.78rem;color:var(--text-dim);'>Actantes</span>",
+        "<span style='font-size:0.92rem;color:var(--text-dim);'>Actantes</span>",
         unsafe_allow_html=True,
     )
     acol = st.columns(4)
@@ -176,7 +187,7 @@ def render(db_path: Path) -> None:
 
     res = df[mask].reset_index(drop=True)
     st.markdown(
-        f"<p style='color:var(--text-dim);font-size:0.85rem;'>{len(res)} simulacro(s) "
+        f"<p style='color:var(--text-dim);font-size:0.98rem;'>{len(res)} simulacro(s) "
         f"de {len(df)} emociones.</p>",
         unsafe_allow_html=True,
     )
@@ -190,16 +201,16 @@ def render(db_path: Path) -> None:
     page = max(0, min(page, n_pages - 1))
     p1, p2, p3 = st.columns([1, 6, 1])
     with p1:
-        if st.button("◀", key="sim_prev", disabled=page == 0, use_container_width=True):
+        if st.button("◀", key="sim_prev", disabled=page == 0, width="stretch"):
             st.session_state["sim_page"] = page - 1
             st.rerun()
     with p3:
-        if st.button("▶", key="sim_next", disabled=page >= n_pages - 1, use_container_width=True):
+        if st.button("▶", key="sim_next", disabled=page >= n_pages - 1, width="stretch"):
             st.session_state["sim_page"] = page + 1
             st.rerun()
     with p2:
         st.markdown(
-            f"<p style='text-align:center;color:var(--dim);font-size:0.8rem;'>"
+            f"<p style='text-align:center;color:var(--dim);font-size:0.94rem;'>"
             f"página {page + 1} de {n_pages}</p>",
             unsafe_allow_html=True,
         )
@@ -214,7 +225,7 @@ def _chip(label: str, value: str, role: str) -> str:
         return ""
     token = _ROLE_TOKEN.get(role, "rol-emocion")
     return (
-        f"<span style='font-size:0.7rem;color:{styles.var(token)};"
+        f"<span style='font-size:0.86rem;color:{styles.var(token)};"
         f"border:1px solid {styles.var_soft(token)};"
         f"border-radius:5px;padding:1px 7px;margin:2px 4px 2px 0;display:inline-block;'>"
         f"{html.escape(label)}: {html.escape(str(value))}</span>"
@@ -228,14 +239,14 @@ def _render_simulacro(row: pd.Series) -> None:
 
     with st.container(border=True):
         st.markdown(
-            f"<div style='font-size:0.95rem;'>"
+            f"<div style='font-size:0.98rem;'>"
             f"<b style='color:{_color('experienciador')};'>{html.escape(str(exp))}</b> "
             f"<span style='color:{_color('emocion')};font-weight:600;'>"
             f"{html.escape(str(emo))}</span> "
             f"<span style='color:var(--dim);'>←</span> "
             f"<b style='color:{_color('fuente')};'>{html.escape(str(fte))}</b></div>"
-            f"<div style='font-size:0.72rem;color:var(--dim);"
-            f"font-family:DM Mono,monospace;margin-top:0.15rem;'>"
+            f"<div style='font-size:0.86rem;color:var(--dim);"
+            f"font-family:var(--font-sans);margin-top:0.15rem;'>"
             f"{html.escape(str(row['codigo']))}·u{row['frase_idx']}·e{row['emocion_idx']}"
             f"</div>",
             unsafe_allow_html=True,
@@ -259,7 +270,7 @@ def _render_simulacro(row: pd.Series) -> None:
         if str(row["frase"]).strip():
             st.markdown(
                 f"<div style='margin-top:0.4rem;padding:0.45rem 0.7rem;"
-                f"background:var(--surface-sunken);border-radius:6px;font-size:0.84rem;"
+                f"background:var(--surface-sunken);border-radius:6px;font-size:0.98rem;"
                 f"line-height:1.5;color:var(--text-soft);'>{html.escape(str(row['frase']))}</div>",
                 unsafe_allow_html=True,
             )

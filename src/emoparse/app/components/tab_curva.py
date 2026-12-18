@@ -1,7 +1,7 @@
 # ══════════════════════════════════════════════════════════════════════════════
 #  emoparse.app.components.tab_curva
 #
-#  Tab de curva emocional del dashboard Streamlit.
+#  Emoción por emoción: dónde aparece cada una en un texto.
 #
 #  Permite explorar un discurso frase a frase y, opcionalmente,
 #  compararlo con un segundo discurso. Incluye visualización principal,
@@ -16,7 +16,7 @@ import pandas as pd
 import streamlit as st
 
 from emoparse.app import data as data_layer
-from emoparse.app._knowledge import semas_list
+from emoparse.app import styles
 from emoparse.app.components import _emofilter
 from emoparse.viz import charts
 from emoparse.viz import foria as foria_viz
@@ -29,9 +29,7 @@ def render(db_path: Path) -> None:
     la curva emocional frase a frase, junto con la distribución
     emocional y el listado de emociones del discurso principal.
     """
-    st.markdown("### Curva emocional frase a frase")
-
-    df_em = data_layer.get_emociones_enriched(db_path)
+    df_em = data_layer.get_emociones_filtrables(db_path)
     if df_em.empty:
         st.info("No hay emociones cargadas para este run. Corré la stage `emotions` primero.")
         return
@@ -39,6 +37,7 @@ def render(db_path: Path) -> None:
         st.warning("Datos sin columna `codigo`.")
         return
 
+    st.markdown(styles.FORIA_LEGEND, unsafe_allow_html=True)
     corpus_posts = data_layer.has_posts(db_path)
     modo = "post"
     if corpus_posts:
@@ -140,7 +139,6 @@ def render(db_path: Path) -> None:
 
     actor_col = "experienciador" if usar_llm else "experienciador_efectivo"
     fuente_col = "fuente_inferencia" if usar_llm else "fuente_efectiva"
-    semas_opts = semas_list()
 
     st.markdown("<hr class='ep-divider'>", unsafe_allow_html=True)
 
@@ -150,15 +148,17 @@ def render(db_path: Path) -> None:
             df_a = _emofilter.filter_panel(
                 df_em[df_em["codigo"] == codigo_sel],
                 key="curva_f_a",
-                semas_options=semas_opts,
-                title=f"Filtros · {codigo_sel}",
+                title=f"Filtros de {codigo_sel}",
+                columnas=2,
+                compartidos=False,
             )
         with c_b:
             df_bsel = _emofilter.filter_panel(
                 df_em[df_em["codigo"] == codigo_b],
                 key="curva_f_b",
-                semas_options=semas_opts,
-                title=f"Filtros · {codigo_b}",
+                title=f"Filtros de {codigo_b}",
+                columnas=2,
+                compartidos=False,
             )
         df_plot = pd.concat([df_a, df_bsel], ignore_index=True)
         fig = charts.curva_emocional_comparada(
@@ -173,8 +173,6 @@ def render(db_path: Path) -> None:
         df_a = _emofilter.filter_panel(
             df_em[df_em["codigo"] == codigo_sel],
             key="curva_f_a",
-            semas_options=semas_opts,
-            title="Filtros",
         )
         fig = charts.curva_emocional(
             df_a,
@@ -184,14 +182,14 @@ def render(db_path: Path) -> None:
             fuente_col=fuente_col,
             posicion_relativa=posicion_relativa,
         )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     st.markdown("<hr class='ep-divider'>", unsafe_allow_html=True)
     col_dist, col_chips = st.columns(2)
     with col_dist:
         st.markdown(f"#### Distribución · {codigo_sel}")
         fig_dist = charts.distribucion_emociones(df_a, codigo=codigo_sel)
-        st.plotly_chart(fig_dist, use_container_width=True)
+        st.plotly_chart(fig_dist, width="stretch")
     with col_chips:
         st.markdown(f"#### Lista de emociones · {codigo_sel}")
         _render_chips(df_a.head(int(max_fr)), usar_llm=usar_llm)
@@ -216,14 +214,14 @@ def _render_chips(df_sel: pd.DataFrame, *, usar_llm: bool = False) -> None:
         emo = str(row.get("tipo_emocion", "") or "")
         exp = str(row.get(exp_col, "") or row.get("experienciador", "") or "")
         fte = str(row.get(fte_col, "") or "")
-        modo = str(row.get("modo_existencia", "") or "")
+        modo = str(row.get("estatuto_realizacion") or row.get("modo_existencia", "") or "")
         foria = str(row.get("foria", "") or "")
         pos = row.get("frase_idx", "—")
         color = charts.emo_color(emo, foria)
         ficon = foria_viz.icono(foria)
 
         fte_badge = (
-            f"<span class='badge badge-dim' style='font-size:0.64rem;"
+            f"<span class='badge badge-dim' style='font-size:0.86rem;"
             f"color:var(--ok);border-color:var(--ok)40;'>← {fte}</span>"
             if fte and fte != "—"
             else ""
@@ -232,16 +230,16 @@ def _render_chips(df_sel: pd.DataFrame, *, usar_llm: bool = False) -> None:
         chips_html.append(
             f"<div style='display:flex;align-items:center;gap:0.6rem;"
             f"padding:0.3rem 0.6rem;border-bottom:1px solid var(--border-soft);'>"
-            f"<span style='font-family:DM Mono,monospace;font-size:0.68rem;"
+            f"<span style='font-family:var(--font-sans);font-size:0.86rem;"
             f"color:var(--border-2);min-width:2.4rem;'>#{pos}</span>"
             f"<span class='emo-chip' style='"
             f"background:{foria_viz.rgba(color, 0.15)};"
             f"color:{color};border-color:{foria_viz.rgba(color, 0.28)};'>"
             f"{emo}</span>"
-            f"<span style='font-size:0.76rem;color:var(--text-dim);'>{exp}</span>"
+            f"<span style='font-size:0.90rem;color:var(--text-dim);'>{exp}</span>"
             f"{fte_badge}"
-            f"<span class='badge badge-dim' style='font-size:0.66rem;'>{modo}</span>"
-            f"<span style='color:{color};margin-left:auto;font-size:0.82rem;'>{ficon}</span>"
+            f"<span class='badge badge-dim' style='font-size:0.86rem;'>{modo}</span>"
+            f"<span style='color:{color};margin-left:auto;font-size:0.96rem;'>{ficon}</span>"
             f"</div>"
         )
 

@@ -1,24 +1,20 @@
 {
-  "modos_existencia": {
+  "estatutos_realizacion": {
     "1": {
-      "nombre": "Realizada",
-      "descripcion": "La emoción se expresa o representa efectivamente en el discurso, de forma explícita o inferible.",
-      "ejemplo": "\"Estoy feliz de estar aquí\" → felicidad realizada."
+      "nombre": "realizada",
+      "descripcion": "El discurso presenta al experienciador como experimentando la emoción; también vale una atribución a terceros. No implica verificación psicológica."
     },
     "2": {
-      "nombre": "Potencial",
-      "descripcion": "La emoción se plantea como posibilidad futura o como efecto pretendido sobre un enunciatario.",
-      "ejemplo": "\"Quiero que se sientan orgullosos de nuestra nación\" → orgullo potencial de los enunciatarios."
+      "nombre": "no_realizada",
+      "descripcion": "El discurso no presenta la emoción como experimentada; p. ej. pretende suscitarla o niega su ocurrencia. No es sinónimo de futura o hipotética."
     },
     "3": {
-      "nombre": "Actual",
-      "descripcion": "La emoción está activada en el discurso, presente en la selección y convocación semiótica, pero aún no se expresa plenamente ni se realiza efectivamente.",
-      "ejemplo": "\"Algunos privilegios parecen sostenerse sin cuestionamiento\" → indignación actual, activada en el recorrido generativo, pero no manifestada."
+      "nombre": "disposicional",
+      "descripcion": "El discurso presenta una propensión, rasgo o competencia afectiva, sin un episodio emocional particular."
     },
     "4": {
-      "nombre": "Virtual",
-      "descripcion": "La emoción se presenta como estructura posible o imaginada, como competencia emocional o potencial conceptual.",
-      "ejemplo": "\"Podríamos llegar a sentir temor si no actuamos ahora\" → miedo virtual."
+      "nombre": "indeterminada",
+      "descripcion": "La unidad no permite determinar con seguridad el estatuto. No usar por defecto para emociones inferidas."
     }
   }
 }

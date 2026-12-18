@@ -6,7 +6,7 @@
 
 Este diccionario reúne las categorías semiótico-discursivas que organizan el funcionamiento de *EmoParse*. No es un glosario técnico del *software* ni una exposición del marco teórico, sino una pieza pensada para que quien lea una salida del sistema —identificación de un experienciador, una foria, un tipo de configuración— pueda recuperar de dónde viene esa categoría, qué nombra y bajo qué forma la volví computable.
 
-Cada entrada tiene tres componentes: **procedencia** (la tradición de la que retomo el concepto), **sentido** (qué designa dentro del enfoque de *EmoParse*) y **operacionalización** (cómo esa noción se convierte en un campo, un valor de un conjunto cerrado o una etapa del *pipeline*). Las secciones siguen el recorrido de un discurso por el sistema: las nociones que fundan el enfoque, la escena enunciativa, los actores y sus marcas, la detección de la emoción, su caracterización, su configuración actancial y relacional, y las categorías del discurso nativo digital.
+Cada entrada tiene tres componentes: **procedencia** (la tradición de la que retomo el concepto), **sentido** (qué designa dentro del enfoque de *EmoParse*) y **operacionalización** (cómo esa noción se convierte en un campo, un valor de un conjunto cerrado o una etapa del *pipeline*). Las secciones siguen el recorrido de un discurso por el sistema: las nociones que fundan el enfoque, la escena enunciativa, los actores y sus marcas, la detección de la emoción, su caracterización, su configuración actancial y relacional, las categorías del discurso nativo digital y el posicionamiento.
 
 Cuando una entrada dice que un campo toma "uno de estos valores", se trata de una restricción que el sistema impone durante la generación del modelo de lenguaje, no de una recomendación. El conjunto de valores válidos está declarado de antemano y el modelo no puede devolver nada fuera de él. Así, la grilla categorial con la que el sistema lee permanece explícita, versionada y discutible, en lugar de quedar sedimentada de manera implícita, como en un clasificador entrenado.
 
@@ -145,9 +145,18 @@ El núcleo semiótico de la experiencia: el tipo de emoción, expresado como sus
 
 Por un lado, esta categoría obliga al modelo a justificar la emoción por su sostén formal concreto, y no por una impresión global. Por otro, de ella se deriva de forma determinista el *modo de semiotización*: las configuraciones (1)–(3) dan una emoción **dicha**; las (4)–(6), una emoción **mostrada**; las (7) y (8), una emoción **sostenida**. Es el mecanismo que garantiza que forma de sostén y modo de semiotización nunca se contradigan.
 
-### Modo de existencia
+### Estatuto de realización de la emoción
 
-*(Campo `modo`.)* Traduce la noción de *modos de existencia semiótica* de la semiótica tensiva (Fontanille y Zilberberg, 2016). Describe el estatuto de realización de la emoción en el discurso, con cuatro valores: **virtual** (la emoción como posibilidad o competencia, todavía no convocada), **actual** (insinuada o convocada sin realización plena), **potencial** (disponible, activable, proyectada sobre un actor) y **realizado** (explícitamente expresada o actuada). En la etapa de detección se agrega un quinto valor operativo, `inducida_proyectada`, para la emoción que el discurso provoca o atribuye a otro actor. La categoría permite distinguir, por ejemplo, la emoción efectivamente predicada de la que el discurso solo proyecta como horizonte deseable o temido, distinción que una etiqueta plana de "presencia de emoción" perdería.
+*(Campo `estatuto_realizacion`, producido por `emotions` y compartido por `emotions_pass2`.)* Clasificación **operativa**, no traducción literal de los modos de existencia semiótica de Fontanille y Zilberberg. Responde exclusivamente a cómo el discurso presenta la realización de la emoción, sin afirmar que un sujeto empírico la haya experimentado.
+
+- **`realizada`**: el discurso la presenta como experimentada por alguien, por expresión directa o inferencia sustentada; también si la atribuye a terceros.
+- **`no_realizada`**: el discurso no la presenta como experimentada; por ejemplo, la propone como efecto buscado o la niega expresamente. No significa «nunca ocurrirá».
+- **`disposicional`**: se presenta como tendencia, disposición o competencia afectiva, no como un episodio concreto.
+- **`indeterminada`**: el texto no permite decidir sin forzar la lectura.
+
+Esta variable no representa el tiempo histórico de la emoción ni su carácter hipotético. La **temporalidad** y el **tipo de atribución** siguen en `characterizer`, que añade la marca booleana **`hipotetica`** cuando la realización de la emoción está planteada como conjetura o condición. Una emoción futura no es por eso hipotética; un deseo manifiestamente expresado puede tener un objeto futuro o incierto.
+
+Los datos anteriores se conservan en la columna histórica `modo_existencia` y **no se convierten automáticamente** a las categorías nuevas. En análisis agregados no se deben sumar valores históricos y nuevos como si fueran equivalentes.
 
 ---
 
@@ -245,21 +254,39 @@ El modo en que el discurso se segmenta condiciona qué configuraciones emocional
 
 ---
 
-## 9. La verificación del simulacro
+## 9. El posicionamiento
+
+### Posición
+
+La tradición de la *evaluación* o *valoración* (Martin y White, 2005) y la del *posicionamiento* como acto público de quien habla respecto de un objeto y de otros hablantes (Du Bois, 2007) ofrecen la noción de base. En *EmoParse* una posición es una valoración a favor, en contra o ambivalente, a cargo de una voz, sobre un objeto, sostenida por palabras del texto. No equivale a una emoción: «el aumento es injustificado» toma posición sin atribuir a nadie un estado afectivo, y una misma frase puede contener las dos cosas. *(Etapa `valoraciones`, opcional.)* Se registra con cinco campos: responsable, objeto, orientación, evidencia y justificación. La evidencia se restringe a fragmentos literales de la unidad.
+
+### Voz responsable
+
+La distinción entre quien produce un enunciado y las voces que ese enunciado pone en escena proviene de la teoría polifónica (Ducrot, 1984) y de la descripción de la heterogeneidad enunciativa (Authier-Revuz, 1984). El campo toma tres valores principales: el enunciador, otro actor, del que se guarda el nombre tal como aparece, o indeterminado. Transmitir un juicio ajeno no es adherir a él: cuando alguien cita una valoración, se registra a cargo de la voz citada, y sólo se agrega una posición propia si el texto la sostiene.
+
+### Objeto
+
+Aquello que se valora. No surge de una lista previa: puede ser una medida, una persona, un hecho o una idea, y se guarda junto con las palabras donde se apoya. Los actores que aparecen *dentro* del objeto se registran aparte, porque intervenir en él no es ser lo valorado: en «la gestión de la crisis que hizo el Gobierno», lo valorado es la gestión. Distintas maneras de nombrar el mismo objeto se agrupan en la revisión humana.
+
+---
+
+## 10. La verificación del simulacro
 
 ### Juez
 
-*(Etapa `judge`, opcional.)* Un segundo modelo de lenguaje que corrobora el simulacro producido por el primero, y, solo ante un error sustantivo, propone corregir el o los elementos equivocados. Recibe un contexto acotado —título, enunciador, auditorio, resumen y una ventana de frases vecinas— y atiende sobre todo a que el experienciador y la fuente estén bien atribuidos. Su alcance de corrección está restringido, de forma deliberada, a los elementos de mayor valor y menor ambigüedad: experienciador, tipo de emoción, fuente, modo de existencia, temporalidad y los actantes. No evalúa foria, dominancia, intensidad, duración ni atribución. La razón es teórica: para las dimensiones donde el campo de lecturas admisibles es muy amplio, pedirle a un segundo modelo que "corrija" al primero reproduce un sesgo de anclaje (*anchoring*) —sesgo por el cual un juicio se desplaza hacia un valor de referencia presentado de antemano (Schroeder, Roy y Kabbara, 2025)—, porque no dispone de un criterio más firme para dirimir entre lecturas igualmente admisibles. El juez interviene, así, solo donde tiene sentido exigir acierto y no mera admisibilidad: ante un retome de un discurso ajeno mal atribuido, una ironía no reconocida o una inversión de polaridad.
+*(Etapa `judge`, opcional.)* Un segundo modelo de lenguaje que corrobora el simulacro producido por el primero, y, solo ante un error sustantivo, propone corregir el o los elementos equivocados. Recibe un contexto acotado —título, enunciador, auditorio, resumen y una ventana de frases vecinas— y atiende sobre todo a que el experienciador y la fuente estén bien atribuidos. Su alcance de corrección está restringido, de forma deliberada, a los elementos de mayor valor y menor ambigüedad: experienciador, tipo de emoción, fuente, estatuto de realización, temporalidad y los actantes. No evalúa foria, dominancia, intensidad, duración ni atribución. La razón es teórica: para las dimensiones donde el campo de lecturas admisibles es muy amplio, pedirle a un segundo modelo que "corrija" al primero reproduce un sesgo de anclaje (*anchoring*) —sesgo por el cual un juicio se desplaza hacia un valor de referencia presentado de antemano (Schroeder, Roy y Kabbara, 2025)—, porque no dispone de un criterio más firme para dirimir entre lecturas igualmente admisibles. El juez interviene, así, solo donde tiene sentido exigir acierto y no mera admisibilidad: ante un retome de un discurso ajeno mal atribuido, una ironía no reconocida o una inversión de polaridad.
 
 ### Validadores semióticos
 
-Reglas declarativas que codifican restricciones semióticas y que el sistema aplica a las caracterizaciones para detectar incoherencias, sin recurrir al modelo de lenguaje. Por ejemplo: una emoción atribuida en modo potencial no puede tener al enunciador como experienciador; una orientación afórica es incompatible con una intensidad alta, etc. Las incidencias que estas reglas detectan se registran para que un revisor decida si corresponden a un error del sistema o a un fenómeno discursivo complejo que la regla no preveía —en cuyo caso la regla, y no la salida, es lo que conviene reconsiderar—. Los validadores son el punto donde el aparato teórico del sistema se vuelve una condición explícita y falsable: un marco que no pueda producir ninguna lectura inadmisible sería un marco demasiado laxo, y esa laxitud es un defecto, no una virtud.
+Reglas declarativas que codifican restricciones semióticas y que el sistema aplica a las caracterizaciones para detectar incoherencias, sin recurrir al modelo de lenguaje. Por ejemplo: una orientación afórica puede entrar en conflicto con una intensidad alta. No constituye incoherencia, por sí sola, que el enunciador sea el experienciador, ni que se atribuyan emociones no realizadas a terceros. Las incidencias que estas reglas detectan se registran para que un revisor decida si corresponden a un error del sistema o a un fenómeno discursivo complejo que la regla no preveía —en cuyo caso la regla, y no la salida, es lo que conviene reconsiderar—. Los validadores son el punto donde el aparato teórico del sistema se vuelve una condición explícita y falsable: un marco que no pueda producir ninguna lectura inadmisible sería un marco demasiado laxo, y esa laxitud es un defecto, no una virtud.
 
 ---
 
 ## Bibliografía
 
-Las nociones reunidas acá provienen, centralmente, de las siguientes tradiciones y autores: la semiótica narrativa y de las pasiones (Greimas, 1971; Greimas y Courtés, 2006; Greimas y Fontanille, 1994; Fontanille, 2001); la semiótica tensiva (Fabbri, 2001; Fontanille y Zilberberg, 2016); la teoría de las operaciones enunciativas (Culioli, 2010; Franckel y Lebaud, 2006); la propuesta semiótica y comunicacional de Eliseo Verón (1983, 2013), la retórica y los estudios de la argumentación (Berrendonner, 1982; Plantin, 2010, 2014; Micheli, 2013); la teoría del actor-red (Latour, 2008); las propuestas sobre el género y el tipo de discurso (Bajtín, 1997; Charaudeau y Maingueneau, 2005); los estudios sobre audiencias en redes (Marwick y Boyd, 2011; Zappavigna, 2011); y la filosofía de la individuación (Simondon, 2015). La articulación de conjunto y la noción de simulacro de emoción se desarrollan en Colman (2023, 2024a); la traducción de estas categorías a procedimientos computables, en Colman (2026).
+Las nociones reunidas acá provienen, centralmente, de las siguientes tradiciones y autores: la semiótica narrativa y de las pasiones (Greimas, 1971; Greimas y Courtés, 2006; Greimas y Fontanille, 1994; Fontanille, 2001); la semiótica tensiva (Fabbri, 2001; Fontanille y Zilberberg, 2016); la teoría de las operaciones enunciativas (Culioli, 2010; Franckel y Lebaud, 2006); la propuesta semiótica y comunicacional de Eliseo Verón (1983, 2013), la retórica y los estudios de la argumentación (Berrendonner, 1982; Plantin, 2010, 2014; Micheli, 2013); la teoría del actor-red (Latour, 2008); las propuestas sobre el género y el tipo de discurso (Bajtín, 1997; Charaudeau y Maingueneau, 2005); los estudios sobre audiencias en redes (Marwick y Boyd, 2011; Zappavigna, 2011); la filosofía de la individuación (Simondon, 2015); y, para el posicionamiento, la polifonía enunciativa (Ducrot, 1984; Authier-Revuz, 1984) y los estudios de la valoración (Martin y White, 2005; Du Bois, 2007). La articulación de conjunto y la noción de simulacro de emoción se desarrollan en Colman (2023, 2024a); la traducción de estas categorías a procedimientos computables, en Colman (2026).
+
+Authier-Revuz, J. (1984). Hétérogénéité(s) énonciative(s). *Langages*, (73), 98-111.
 
 Bajtín, M. (1997). *Estética de la creación verbal.* Siglo XXI.
 
@@ -274,6 +301,10 @@ Colman, A. (2024a). *Un "archivo de la represión" para la historia reciente: mo
 Colman, A. (2026). *EmoParse: hacia la automatización del análisis de emociones discursivas con IA generativa*. Trabajo Final de Especialización. Especialización en Ciencias Sociales Computacionales, UNaB.
 
 Culioli, A. (2010). *Escritos*. Santiago Arcos.
+
+Du Bois, J. W. (2007). The stance triangle. En: R. Englebretson (Ed.), *Stancetaking in Discourse* (pp. 139-182). John Benjamins.
+
+Ducrot, O. (1984). *Le dire et le dit.* Éditions de Minuit.
 
 Fabbri, P. (2001). *El giro semiótico*. Gedisa.
 
@@ -290,6 +321,8 @@ Greimas, A. J., y Courtés, J. (2006). *Semiótica: Diccionario razonado de la t
 Greimas, A. J., y Fontanille, J. (1994). *Semiótica de las pasiones: de los estados de cosas a los estados de ánimo.* Siglo XXI.
 
 Latour, B. (2008). *Reensamblar lo social: una introducción a la teoría del actor-red.* Manantial.
+
+Martin, J. R., y White, P. R. R. (2005). *The Language of Evaluation: Appraisal in English.* Palgrave Macmillan.
 
 Marwick, A. E., y Boyd, D. (2011). I tweet honestly, I tweet passionately: Twitter users, context collapse, and the imagined audience. *New Media & Society, 13*(1), 114-133.
 

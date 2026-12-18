@@ -1,0 +1,283 @@
+{
+ "descripcion": "Dólares por millón de tokens. Los que dicen «a_mano» no se pisan al actualizar.",
+ "fuente": "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json",
+ "actualizado": "2026-12-17",
+ "modelos": {
+  "claude-fable-5": {
+   "proveedor": "anthropic",
+   "entrada": 10.0,
+   "salida": 50.0,
+   "a_mano": false
+  },
+  "claude-fable-5-1": {
+   "proveedor": "anthropic",
+   "entrada": 10.0,
+   "salida": 50.0,
+   "a_mano": false
+  },
+  "claude-fable-5-2": {
+   "proveedor": "anthropic",
+   "entrada": 8.0,
+   "salida": 40.0,
+   "a_mano": false
+  },
+  "claude-haiku-4-5": {
+   "proveedor": "anthropic",
+   "entrada": 1.0,
+   "salida": 5.0,
+   "a_mano": false
+  },
+  "claude-haiku-5-5": {
+   "proveedor": "anthropic",
+   "entrada": 0.1,
+   "salida": 0.5,
+   "a_mano": false
+  },
+  "claude-mythos-5": {
+   "proveedor": "anthropic",
+   "entrada": 10.0,
+   "salida": 50.0,
+   "a_mano": false
+  },
+  "claude-mythos-5-1": {
+   "proveedor": "anthropic",
+   "entrada": 10.0,
+   "salida": 50.0,
+   "a_mano": false
+  },
+  "claude-mythos-5-2": {
+   "proveedor": "anthropic",
+   "entrada": 8.0,
+   "salida": 40.0,
+   "a_mano": false
+  },
+  "claude-opus-4-5": {
+   "proveedor": "anthropic",
+   "entrada": 5.0,
+   "salida": 25.0,
+   "a_mano": false
+  },
+  "claude-opus-4-6": {
+   "proveedor": "anthropic",
+   "entrada": 5.0,
+   "salida": 25.0,
+   "a_mano": false
+  },
+  "claude-opus-4-7": {
+   "proveedor": "anthropic",
+   "entrada": 5.0,
+   "salida": 25.0,
+   "a_mano": false
+  },
+  "claude-opus-4-8": {
+   "proveedor": "anthropic",
+   "entrada": 5.0,
+   "salida": 25.0,
+   "a_mano": false
+  },
+  "claude-opus-5": {
+   "proveedor": "anthropic",
+   "entrada": 5.0,
+   "salida": 25.0,
+   "a_mano": false
+  },
+  "claude-opus-5-5": {
+   "proveedor": "anthropic",
+   "entrada": 4.0,
+   "salida": 20.0,
+   "a_mano": false
+  },
+  "claude-sonnet-4-6": {
+   "proveedor": "anthropic",
+   "entrada": 3.0,
+   "salida": 15.0,
+   "a_mano": false
+  },
+  "claude-sonnet-5": {
+   "proveedor": "anthropic",
+   "entrada": 2.0,
+   "salida": 10.0,
+   "a_mano": false
+  },
+  "claude-sonnet-5-5": {
+   "proveedor": "anthropic",
+   "entrada": 2.0,
+   "salida": 10.0,
+   "a_mano": false
+  },
+  "gpt-4.1": {
+   "proveedor": "openai",
+   "entrada": 2.0,
+   "salida": 8.0,
+   "a_mano": false
+  },
+  "gpt-4.1-mini": {
+   "proveedor": "openai",
+   "entrada": 0.4,
+   "salida": 1.6,
+   "a_mano": false
+  },
+  "gpt-4o": {
+   "proveedor": "openai",
+   "entrada": 2.5,
+   "salida": 10.0,
+   "a_mano": false
+  },
+  "gpt-4o-mini": {
+   "proveedor": "openai",
+   "entrada": 0.15,
+   "salida": 0.6,
+   "a_mano": false
+  },
+  "gpt-5.1": {
+   "proveedor": "openai",
+   "entrada": 1.25,
+   "salida": 10.0,
+   "a_mano": false
+  },
+  "gpt-5.2": {
+   "proveedor": "openai",
+   "entrada": 1.75,
+   "salida": 14.0,
+   "a_mano": false
+  },
+  "gpt-5.4": {
+   "proveedor": "openai",
+   "entrada": 2.5,
+   "salida": 15.0,
+   "a_mano": false
+  },
+  "gpt-5.4-mini": {
+   "proveedor": "openai",
+   "entrada": 0.75,
+   "salida": 4.5,
+   "a_mano": false
+  },
+  "gpt-5.4-nano": {
+   "proveedor": "openai",
+   "entrada": 0.2,
+   "salida": 1.25,
+   "a_mano": false
+  },
+  "gpt-5.5": {
+   "proveedor": "openai",
+   "entrada": 5.0,
+   "salida": 30.0,
+   "a_mano": false
+  },
+  "gpt-5.5-cyber": {
+   "proveedor": "openai",
+   "entrada": 12.5,
+   "salida": 75.0,
+   "a_mano": false
+  },
+  "gpt-5.6": {
+   "proveedor": "openai",
+   "entrada": 5.0,
+   "salida": 30.0,
+   "a_mano": false
+  },
+  "gpt-5.6-cyber": {
+   "proveedor": "openai",
+   "entrada": 12.5,
+   "salida": 75.0,
+   "a_mano": false
+  },
+  "gpt-5.6-luna": {
+   "proveedor": "openai",
+   "entrada": 0.2,
+   "salida": 1.2,
+   "a_mano": false
+  },
+  "gpt-5.6-sol": {
+   "proveedor": "openai",
+   "entrada": 5.0,
+   "salida": 30.0,
+   "a_mano": false
+  },
+  "gpt-5.6-terra": {
+   "proveedor": "openai",
+   "entrada": 2.0,
+   "salida": 12.0,
+   "a_mano": false
+  },
+  "gpt-6-astra": {
+   "proveedor": "openai",
+   "entrada": 10.0,
+   "salida": 50.0,
+   "a_mano": false
+  },
+  "gpt-6-astra-law": {
+   "proveedor": "openai",
+   "entrada": 10.0,
+   "salida": 50.0,
+   "a_mano": false
+  },
+  "gpt-6-cyber": {
+   "proveedor": "openai",
+   "entrada": 20.0,
+   "salida": 100.0,
+   "a_mano": false
+  },
+  "gpt-6-luna": {
+   "proveedor": "openai",
+   "entrada": 0.1,
+   "salida": 0.5,
+   "a_mano": false
+  },
+  "gpt-6-rosalind": {
+   "proveedor": "openai",
+   "entrada": 10.0,
+   "salida": 50.0,
+   "a_mano": false
+  },
+  "gpt-6-sol": {
+   "proveedor": "openai",
+   "entrada": 2.0,
+   "salida": 10.0,
+   "a_mano": false
+  },
+  "gpt-6.1-sol": {
+   "proveedor": "openai",
+   "entrada": 2.0,
+   "salida": 10.0,
+   "a_mano": false
+  },
+  "gpt-6.1-terra": {
+   "proveedor": "openai",
+   "entrada": 1.0,
+   "salida": 5.0,
+   "a_mano": false
+  },
+  "gpt-6.2-astra": {
+   "proveedor": "openai",
+   "entrada": 8.0,
+   "salida": 40.0,
+   "a_mano": false
+  },
+  "gpt-6.2-astra-law": {
+   "proveedor": "openai",
+   "entrada": 8.0,
+   "salida": 40.0,
+   "a_mano": false
+  },
+  "gpt-6.2-sol": {
+   "proveedor": "openai",
+   "entrada": 2.0,
+   "salida": 10.0,
+   "a_mano": false
+  },
+  "gpt-6.3-astra": {
+   "proveedor": "openai",
+   "entrada": 8.0,
+   "salida": 40.0,
+   "a_mano": false
+  },
+  "gpt-rosalind-discovery": {
+   "proveedor": "openai",
+   "entrada": 5.0,
+   "salida": 25.0,
+   "a_mano": false
+  }
+ }
+}

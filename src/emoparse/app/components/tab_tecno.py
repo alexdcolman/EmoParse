@@ -1,316 +1,173 @@
-# ══════════════════════════════════════════════════════════════════════════════
-#  emoparse.app.components.tab_tecno
-#
-#  Tab Tecno: distribución de tecnolingüísticos, uso en contexto de menciones,
-#  tecnografismos y links, y afecto de emojis por racha con drill-down a
-#  frases.
-# ══════════════════════════════════════════════════════════════════════════════
+"""Marcas del dispositivo: qué hacen hashtags, menciones, enlaces, emojis y recursos gráficos."""
 
 from __future__ import annotations
 
-import html
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
+from emoparse.analysis import marcas as analisis
 from emoparse.app import data
-from emoparse.viz import foria as foria_viz
+from emoparse.app.components import _posts
+from emoparse.app.components._emofilter import filtro_plegado
+from emoparse.app.etiquetas import POR_MARCA, nombre
+from emoparse.viz import network_charts
+
+_USO = {
+    "hashtag": "Función más frecuente",
+    "emoji": "Emoción más frecuente",
+}
+_ETAPA = {
+    "hashtag": "hashtag_semiotics",
+    "emoji": "emoji_affect",
+    "mencion": "tecno_usage",
+    "url": "tecno_usage",
+    "tecnografismo": "tecno_usage",
+}
+_VISIBLES = 12
 
 
 def render(db_path: Path) -> None:
-    """Renderiza la tab de tecnolingüísticos."""
-    st.markdown("#### ✳ Tecnolingüísticos")
-    df = data.get_tecno_resumen(db_path)
-    if df.empty:
-        st.info(
-            "Sin tecno-entidades: corré la stage `technoparse` "
-            "(el género tuit la habilita por defecto)."
-        )
+    """Un resumen de todas y el detalle de la que se elija."""
+    marcas = data.get_marcas(db_path)
+    if marcas.empty:
+        st.info("Estos textos no tienen marcas, o falta correr la etapa `technoparse`.")
         return
-
-    col1, col2 = st.columns(2)
-    with col1:
-        st.markdown("##### Por tipo")
-        por_tipo = (
-            df.groupby("tipo", as_index=False)
-            .agg(entidades=("n", "sum"), distintos=("valor_norm", "count"))
-            .sort_values("entidades", ascending=False)
-        )
-        st.dataframe(
-            por_tipo,
-            use_container_width=True,
-            hide_index=True,
-            column_config={
-                "entidades": st.column_config.ProgressColumn(
-                    "entidades",
-                    format="%d",
-                    min_value=0,
-                    max_value=int(por_tipo["entidades"].max() or 1),
-                ),
-            },
-        )
-    with col2:
-        tipo = st.selectbox("Detalle de tipo", sorted(df["tipo"].unique()))
-        if tipo == "tecnografismo":
-            detalle = _detalle_tecnografismos(db_path)
-        else:
-            detalle = df[df["tipo"] == tipo].copy()
-            if tipo == "mencion":
-                detalle["valor_norm"] = "@" + detalle["valor_norm"].astype(str)
-            elif tipo == "hashtag":
-                detalle["valor_norm"] = "#" + detalle["valor_norm"].astype(str)
-        st.dataframe(
-            detalle.head(60),
-            use_container_width=True,
-            hide_index=True,
-        )
-
-    _render_usos(db_path)
-    _render_emojis(db_path)
-
-
-def _display_tecnografismo(r) -> str:
-    """Etiqueta agrupada de un tecnografismo para las tablas.
-
-    Las mayúsculas de frase entera ya vienen normalizadas
-    ('mayusculas_sostenidas'); las palabras y expresiones cuyo uso inferido
-    es énfasis se agrupan en 'mayusculas (énfasis en palabras)' para no
-    dispersar la tabla; con otro uso (o sin uso resuelto), la entidad
-    específica.
-    """
-    if str(r.get("atributo")) == "mayusculas":
-        if str(r.get("alcance")) == "frase":
-            return "mayusculas_sostenidas"
-        if str(r.get("uso") or "") == "enfasis":
-            return "mayusculas (énfasis en palabras)"
-    return str(r.get("valor_norm") or "")
-
-
-def _detalle_tecnografismos(db_path: Path):
-    """Tabla de tecnografismos con la etiqueta agrupada (anti-dispersión)."""
-    df = data.get_tecno_usos(db_path)
-    df = df[df["tipo"] == "tecnografismo"]
-    if df.empty:
-        return df
-    df = df.assign(valor=df.apply(_display_tecnografismo, axis=1))
-    return (
-        df.groupby(["valor", "atributo"], as_index=False)
-        .size()
-        .rename(columns={"size": "n"})
-        .sort_values("n", ascending=False)
+    emociones, filtradas = filtro_plegado(
+        db_path, key="marcas", ayuda="Deja las marcas de posts con alguna de esas emociones."
     )
-
-
-def _render_usos(db_path: Path) -> None:
-    """Uso en contexto de menciones, tecnografismos y URLs, por separado."""
-    df = data.get_tecno_usos(db_path)
-    if df.empty:
+    codigos = set(data.get_unidades(db_path)["codigo"])
+    if filtradas:
+        codigos &= set(emociones["codigo"])
+    marcas = marcas[marcas["codigo"].isin(codigos)]
+    if marcas.empty:
+        st.info("Ningún post con marcas cumple los filtros.")
         return
-    st.markdown("##### Uso en contexto")
-    resueltos = df[df["uso"].notna()]
-    if resueltos.empty:
-        st.info(
-            "Usos sin analizar: corré la stage `tecno_usage` "
-            "(requiere modelo asignado en el config)."
+    resumen = analisis.resumen(marcas, len(codigos))
+    _resumen(resumen, len(codigos))
+    tipos = list(resumen["tipo"])
+    tipo = (
+        st.segmented_control(
+            "Detalle",
+            tipos,
+            default=tipos[0],
+            format_func=analisis.TIPOS.__getitem__,
+            key="marcas_tipo",
+            label_visibility="collapsed",
         )
-        return
-    st.caption(f"{len(resueltos)} de {len(df)} entidades con uso resuelto en contexto.")
-    for tipo, titulo, prefijo, key in (
-        ("mencion", "Menciones", "@", "tecno_uso_men"),
-        ("tecnografismo", "Tecnografismos", "", "tecno_uso_tec"),
-        ("url", "Links", "", "tecno_uso_url"),
-    ):
-        _render_uso_seccion(resueltos[resueltos["tipo"] == tipo], titulo, prefijo, key)
+        or tipos[0]
+    )
+    _detalle(db_path, tipo, marcas[marcas["tipo"] == tipo])
 
 
-def _render_uso_seccion(sub, titulo: str, prefijo: str, key: str) -> None:
-    """Una sección de usos (resumen + drill-down a posts) de un solo tipo.
+def _resumen(resumen: pd.DataFrame, posts: int) -> None:
+    """Una fila por tipo de marca."""
 
-    Menciones y links agrupan por entidad (handle, dominio); los
-    tecnografismos, por la etiqueta agrupada que evita la dispersión.
-    """
-    if sub.empty:
-        return
-    st.markdown(f"###### {titulo}")
-    if titulo == "Tecnografismos":
-        agrupado = sub.assign(valor=sub.apply(_display_tecnografismo, axis=1))
-        resumen = (
-            agrupado.groupby(["valor", "uso"], as_index=False)
-            .size()
-            .rename(columns={"size": "usos"})
-            .sort_values("usos", ascending=False)
-        )
-    elif titulo == "Links":
-        # El dominio es lo que agrupa: una misma nota se comparte con URLs
-        # distintas (parámetros de campaña, acortadores).
-        resumen = (
-            sub.groupby(["valor_norm", "uso"], as_index=False)
-            .size()
-            .rename(columns={"size": "usos", "valor_norm": "dominio"})
-            .sort_values("usos", ascending=False)
-        )
-    else:
-        resumen = (
-            sub.groupby("uso", as_index=False)
-            .size()
-            .rename(columns={"size": "usos"})
-            .sort_values("usos", ascending=False)
-        )
+    def uso(fila) -> str:
+        if not fila.uso:
+            return f"falta la etapa {_ETAPA[fila.tipo]}"
+        return f"{nombre(POR_MARCA.get(fila.tipo, {}), fila.uso)} ({fila.uso_parte:.0%})"
+
+    filas = list(resumen.itertuples(index=False))
+    st.markdown("### Resumen")
     st.dataframe(
-        resumen,
-        use_container_width=True,
+        pd.DataFrame(
+            {
+                "Marca": [analisis.TIPOS[f.tipo] for f in filas],
+                "Posts que la usan": [f.parte * 100 for f in filas],
+                "Apariciones": [f.apariciones for f in filas],
+                "Distintas": [f.distintas for f in filas],
+                "La más usada": [f"{f.principal} ({f.veces})" for f in filas],
+                "Para qué, más seguido": [uso(f) for f in filas],
+            }
+        ),
+        width="stretch",
         hide_index=True,
         column_config={
-            "usos": st.column_config.ProgressColumn(
-                "usos",
-                format="%d",
-                min_value=0,
-                max_value=int(resumen["usos"].max() or 1),
-            ),
-        },
-    )
-
-    valores = [f"{prefijo}{v}" for v in sub["valor_norm"].value_counts().index]
-    sel = st.selectbox(
-        f"Ver posts de una entidad ({titulo.lower()})",
-        ["(elegir)"] + valores,
-        key=key,
-    )
-    if sel == "(elegir)":
-        return
-    objetivo = sel[len(prefijo) :] if prefijo and sel.startswith(prefijo) else sel
-    fila = sub[sub["valor_norm"].astype(str) == objetivo]
-    for _, r in fila.head(40).iterrows():
-        st.markdown(
-            f"<div style='border-left:3px solid var(--ok);padding:0.3rem 0.7rem;"
-            f"margin-bottom:0.35rem;background:var(--surface-sunken);border-radius:0 6px 6px 0;"
-            f"font-size:0.82rem;line-height:1.5;'>"
-            f"<span style='color:var(--ok);font-weight:600;'>{html.escape(str(r['uso']))}"
-            f"</span><span style='color:var(--dim);'> · {html.escape(str(r['codigo']))}"
-            f"</span><br><span style='color:var(--text-soft);'>{html.escape(str(r['frase'] or ''))}"
-            f"</span>"
-            + (
-                f"<br><span style='color:var(--dim);font-style:italic;font-size:0.74rem;'>"
-                f"{html.escape(str(r['uso_justificacion']))}</span>"
-                if r.get("uso_justificacion")
-                else ""
+            "Posts que la usan": st.column_config.ProgressColumn(
+                format="%.0f%%", min_value=0, max_value=100
             )
-            + "</div>",
-            unsafe_allow_html=True,
-        )
-
-
-def _render_emojis(db_path: Path) -> None:
-    """Afecto de emojis por racha, con las frases de cada emoji al elegirlo.
-
-    La unidad que se lista es la racha, no la pulsación: 🤣🤣🤣 aparece una
-    vez, marcado ×3, porque es un solo gesto intensificado.
-    """
-    st.markdown("##### Afecto de emojis")
-    df_emojis = data.get_emojis_con_afecto(db_path)
-    if df_emojis.empty:
-        return
-    rachas = df_emojis[df_emojis["primario"]]
-    resueltos = rachas[rachas["candidato"].notna()]
-    st.caption(
-        f"{len(resueltos)} de {len(rachas)} rachas con afecto resuelto "
-        f"({int((resueltos['origin'] == 'lexico').sum())} por léxico, "
-        f"{int((resueltos['origin'] == 'llm').sum())} por LLM en contexto) "
-        f"sobre {len(df_emojis)} ocurrencias del corpus."
-    )
-    if resueltos.empty:
-        return
-    resumen = (
-        resueltos.groupby(["emoji", "candidato", "foria"], as_index=False)
-        .agg(rachas=("emoji", "size"), ocurrencias=("repeticiones", "sum"))
-        .sort_values("rachas", ascending=False)
-        .head(60)
-    )
-    st.dataframe(
-        resumen,
-        use_container_width=True,
-        hide_index=True,
-        column_config={
-            # Rachas y ocurrencias miden cosas distintas (gestos vs
-            # pulsaciones): la barra va sobre las rachas, que es la unidad.
-            "rachas": st.column_config.ProgressColumn(
-                "rachas",
-                format="%d",
-                min_value=0,
-                max_value=int(resumen["rachas"].max() or 1),
-            ),
         },
     )
-
-    emojis = resueltos["emoji"].value_counts().index.tolist()
-    sel = st.selectbox("Ver frases de un emoji", ["(elegir)"] + emojis, key="tecno_emoji_sel")
-    if sel == "(elegir)":
-        return
-    df_fr = data.get_frases_con_emoji(db_path, sel)
-    df_fr = df_fr[df_fr["primario"]] if not df_fr.empty else df_fr
-    if df_fr.empty:
-        st.info("Sin frases para ese emoji.")
-        return
-    for _, r in df_fr.head(40).iterrows():
-        _render_uso_emoji(sel, r)
-
-
-def _render_uso_emoji(emoji: str, r) -> None:
-    """Una racha: emoji con su multiplicador, afecto y frase con la racha
-    resaltada en el punto exacto donde se usó."""
-    color = foria_viz.color(r.get("foria"))
-    n = int(r.get("repeticiones") or 1)
-    multiplicador = (
-        f"<span class='badge badge-dim' style='font-size:0.66rem;'>×{n} · "
-        f"{html.escape(str(r.get('intensidad') or ''))}</span>"
-        if n > 1
-        else ""
+    st.caption(
+        f"Sobre {posts} posts. El porcentaje de la última columna se calcula sobre las apariciones "
+        "con uso resuelto. Un mismo emoji repetido (por ejemplo, tres risas seguidas) cuenta una vez."
     )
-    st.markdown(
-        f"<div class='ep-post' style='border-left-color:{color};'>"
-        f"<div class='ep-post-head'>"
-        f"<span style='font-size:1rem;'>{html.escape(emoji)}</span>"
-        f"<span style='color:{color};font-weight:600;'>"
-        f"{html.escape(str(r.get('candidato') or '—'))}</span>"
-        f"{_chip_foria_emoji(r.get('foria'), color)}"
-        f"{multiplicador}"
-        f"<span>{html.escape(str(r['codigo']))}</span>"
-        f"</div>"
-        f"<div class='ep-post-texto'>{_resaltar_racha(r)}</div>"
-        + (
-            f"<div class='ep-justif'>{html.escape(str(r['justificacion']))}</div>"
-            if r.get("justificacion")
-            else ""
+
+
+def _detalle(db_path: Path, tipo: str, marcas: pd.DataFrame) -> None:
+    etiquetas = POR_MARCA.get(tipo, {})
+    usos = analisis.por_uso(marcas, data.get_forias(db_path))
+    resueltas = int(marcas["uso"].notna().sum())
+    st.markdown(f"### {analisis.TIPOS[tipo]}: para qué se usan")
+    if usos.empty:
+        st.info(f"Falta analizar los usos: se hace con la etapa `{_ETAPA[tipo]}`.")
+    else:
+        cuentas = usos.groupby("uso", sort=False)["n"].sum()
+        st.caption(
+            f"Con uso resuelto: {resueltas} de {len(marcas)} apariciones. El color es la foria más "
+            "frecuente del post: indica dónde aparece la marca, no qué provoca."
         )
-        + "</div>",
-        unsafe_allow_html=True,
+        visibles = usos[usos["uso"].isin(cuentas.index[:_VISIBLES])]
+        st.plotly_chart(
+            network_charts.composicion(
+                visibles.assign(uso=[nombre(etiquetas, u) for u in visibles["uso"]]),
+                "uso",
+                "apariciones",
+            ),
+            width="stretch",
+            config={"displaylogo": False},
+        )
+        if len(cuentas) > _VISIBLES:
+            st.caption(f"Se ven los {_VISIBLES} más frecuentes, de {len(cuentas)}.")
+        if etiquetas:
+            _posts.definiciones(etiquetas, {str(u): int(n) for u, n in cuentas.items()})
+    valores = analisis.valores(marcas)
+    tabla = pd.DataFrame(
+        {
+            analisis.SINGULAR[tipo]: valores["visible"],
+            "Apariciones": valores["apariciones"],
+            "Posts": valores["posts"],
+            _USO.get(tipo, "Uso más frecuente"): [nombre(etiquetas, u) for u in valores["uso"]],
+        }
     )
-
-
-def _chip_foria_emoji(foria, color: str) -> str:
-    """Chip de foria del uso, con la misma paleta que el resto del dashboard."""
-    return (
-        f"<span class='ep-foria' style='color:{color};border-color:{color};"
-        f"background:{foria_viz.rgba(color, 0.15)};'>"
-        f"{foria_viz.icono(foria)} {foria_viz.etiqueta(foria)}</span>"
+    st.markdown("### Cuáles")
+    st.dataframe(
+        tabla, width="stretch", hide_index=True, height=min(36 * (len(tabla) + 1) + 2, 400)
     )
+    _posts.exportar(tabla, f"marcas_{tipo}.csv", f"marcas_exportar_{tipo}")
+    _leer(tipo, marcas, valores, etiquetas)
 
 
-def _resaltar_racha(r) -> str:
-    """Frase con la racha analizada marcada, si se conocen sus offsets.
-
-    Sin la marca, un post con dos rachas del mismo emoji muestra dos veces
-    el mismo texto y no se sabe a cuál de las dos refiere cada inferencia.
-    """
-    frase = str(r.get("frase") or "")
-    inicio, fin = r.get("inicio_racha"), r.get("fin_racha")
-    if inicio is None or fin is None or not 0 <= inicio < fin <= len(frase):
-        return html.escape(frase)
-    return (
-        html.escape(frase[: int(inicio)])
-        + "<mark style='background:rgba(200,169,110,0.28);color:inherit;"
-        "border-radius:3px;padding:0 2px;'>"
-        + html.escape(frase[int(inicio) : int(fin)])
-        + "</mark>"
-        + html.escape(frase[int(fin) :])
+def _leer(tipo: str, marcas: pd.DataFrame, valores: pd.DataFrame, etiquetas: dict) -> None:
+    """Cada aparición en su post."""
+    st.markdown("### Leer los usos")
+    cantidad = dict(zip(valores["visible"], valores["apariciones"], strict=True))
+    izquierda, derecha = st.columns(2)
+    cual = izquierda.selectbox(
+        analisis.SINGULAR[tipo],
+        ["", *cantidad],
+        format_func=lambda v: f"{v} ({cantidad[v]})" if v else "Todas",
+        key=f"marcas_cual_{tipo}",
     )
+    usos = list(marcas["uso"].dropna().value_counts().index)
+    cuales = (
+        derecha.multiselect(
+            "Uso",
+            usos,
+            format_func=lambda u: nombre(etiquetas, u),
+            placeholder="Todos",
+            key=f"marcas_uso_{tipo}",
+        )
+        if usos
+        else []
+    )
+    if cual:
+        marcas = marcas[marcas["visible"] == cual]
+    if cuales:
+        marcas = marcas[marcas["uso"].isin(cuales)]
+    if marcas.empty:
+        st.caption("Ninguna aparición cumple las dos cosas.")
+        return
+    _posts.apariciones(marcas, f"marcas_pagina_{tipo}_{cual}", etiquetas)

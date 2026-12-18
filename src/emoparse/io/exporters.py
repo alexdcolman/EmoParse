@@ -311,6 +311,7 @@ def export_emociones_csv(db: Database, output_path: Path) -> int:
     # Columnas agregadas en versiones posteriores. Se incluyen solo si
     # existen para no romper el export sobre DBs que aún no corrieron las
     # migraciones aditivas.
+    has_estatuto = _has_columns(db, "emociones", ("estatuto_realizacion",))
     has_tipo_conf = _has_columns(db, "emociones", ("tipo_configuracion",))
     has_canonico = _has_columns(db, "emociones", ("tipo_emocion_canonico",))
     has_actantes = _has_columns(
@@ -322,6 +323,8 @@ def export_emociones_csv(db: Database, output_path: Path) -> int:
     has_fte_canonico = _has_columns(db, "emociones", ("fuente_canonico",))
 
     extra_select = ""
+    if has_estatuto:
+        extra_select += ", estatuto_realizacion"
     if has_tipo_conf:
         extra_select += ", tipo_configuracion"
     if has_canonico:
@@ -374,7 +377,8 @@ def export_emociones_csv(db: Database, output_path: Path) -> int:
         "fuente_marca",
         "fuente_inferencia",
         "fuente_referente",
-        "modo_existencia",
+        "modo_existencia",  # vacío en corridas v2; conservado para datos antiguos
+        "estatuto_realizacion",
     ]
     for k in base_keys:
         seen_keys.add(k)
@@ -406,6 +410,7 @@ def export_emociones_csv(db: Database, output_path: Path) -> int:
                 )
             ),
             "modo_existencia": row["modo_existencia"] or "",
+            "estatuto_realizacion": (row["estatuto_realizacion"] or "") if has_estatuto else "",
         }
 
         payload = _json_or_empty(row["caracterizacion_payload"])

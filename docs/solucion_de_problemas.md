@@ -81,6 +81,46 @@ emoparse app
 
 También puede usarse la variable `EMOPARSE_RUNS_DIR` para señalar otro directorio.
 
+## `emoparse valorar` no empieza
+
+El mensaje indica qué falta:
+
+- *Falta el analizador sintáctico*: instalarlo una vez con `python -m emoparse.valoracion preparar`.
+- *Falta --binario*: indicar la ruta a `llama-server`, o definirla en `EMOPARSE_LLAMA_SERVER`.
+- *No existe el modelo*: el archivo `gemma-4-31B-it-Q4_K_M.gguf` tiene que estar en `models/` o en la
+  carpeta que señale `EMOPARSE_MODELS_DIR`.
+- *El puerto ya está en uso*: cerrar el otro servidor o usarlo con `--url`.
+
+Si se importan resultados y ninguna unidad coincide, la carpeta corresponde a otra corrida.
+
+## Un informe no ofrece Word o imágenes
+
+Faltan componentes optativos. Se instalan una vez:
+
+```bash
+pip install -e ".[informes]"
+```
+
+Las imágenes usan Chrome o Chromium. Si no hay ninguno, `kaleido_get_chrome` descarga uno aparte. La
+página interactiva y el texto no necesitan nada más.
+
+## La página de redes pide un componente
+
+```bash
+pip install -e ".[network,embeddings]"
+```
+
+`embeddings` sólo hace falta para comparar contenidos. Ese cálculo se prepara una vez por corrida:
+
+```bash
+emoparse network --db runs/MI_CORRIDA.sqlite --graphs '' --semantico
+```
+
+## Una corrida rehecha no tiene todas las etapas
+
+`emoparse rehacer` vuelve a ejecutar la etapa elegida y vacía las que dependían de su resultado. Para
+rehacerlas también, agregar `--siguientes`.
+
 ## Una fuente web devuelve menos textos de los esperados
 
 Las fuentes pueden cambiar su HTML, bloquear solicitudes o entregar resultados fuera del rango de

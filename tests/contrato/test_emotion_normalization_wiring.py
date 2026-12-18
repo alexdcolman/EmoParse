@@ -47,8 +47,12 @@ def test_emotions_modes_resource_is_distinct_from_normalization_catalog(
     catalog = loader.load_emotion_normalization_catalog()
     constraints = loader.load_emotion_characterization_constraints()
 
-    assert "Realizada" in modes_text
-    assert "Potencial" in modes_text
+    # B1: la detección recibe estatutos de realización, no los antiguos
+    # modos de existencia. El catálogo de normalización sigue separado.
+    for estado in ("realizada", "no_realizada", "disposicional", "indeterminada"):
+        assert f"- {estado}:" in modes_text
+    assert "- potencial:" not in modes_text.lower()
+    assert "- virtual:" not in modes_text.lower()
     assert "gratitud" not in modes_text
     assert "agradecimiento" not in modes_text
     assert "gratitud" in catalog["emociones"]
@@ -75,7 +79,7 @@ def test_emotions_prompt_has_modes_but_no_normalization_catalog() -> None:
         "emotions_pass2_system_tuit",
     ):
         rendered = prompts.render_system(
-            modos_existencia="- Realizada: emoción efectiva",
+            modos_existencia="- realizada: emoción presentada como experimentada",
             configuraciones="- configuración",
             titulo="",
             tipo_discurso="personal_cotidiano",
@@ -83,8 +87,9 @@ def test_emotions_prompt_has_modes_but_no_normalization_catalog() -> None:
             template=template,
         )
 
-        assert "MODOS DE EXISTENCIA" in rendered
-        assert "- Realizada: emoción efectiva" in rendered
+        assert "ESTATUTO DE REALIZACIÓN REPRESENTADA" in rendered
+        assert "- realizada: emoción presentada como experimentada" in rendered
+        assert "MODOS DE EXISTENCIA" not in rendered
         assert "ONTOLOGÍA DE EMOCIONES" not in rendered
         assert "agradecimiento" not in rendered
         assert "vocabulario cerrado" not in rendered
@@ -96,6 +101,8 @@ def test_catalog_is_consumed_only_by_normalize_emotions_in_product_code() -> Non
         ROOT / "src/emoparse/knowledge/normalization.py",
         ROOT / "src/emoparse/pipeline/runner.py",
         ROOT / "src/emoparse/pipeline/stages.py",
+        # Lo nombra para ofrecerlo en el editor; no lo lee.
+        ROOT / "src/emoparse/app/etapas.py",
     }
     needles = {
         "catalogo_normalizacion_emociones.json",

@@ -1,0 +1,12 @@
+{
+  "version": "1.0",
+  "instrucciones": "14e254a313e54a526640472854c6b58cd9ac7300b148060cfdf7fd29fa618be0",
+  "muestreo": {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 64,
+    "min_p": 0.0,
+    "repeat_penalty": 1.0,
+    "seed": 42
+  }
+}

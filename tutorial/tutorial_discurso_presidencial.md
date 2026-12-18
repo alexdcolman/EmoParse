@@ -22,7 +22,7 @@ EmoParse no hace análisis de sentimientos, sino que reconstruye el **simulacro 
 
 1. Qué emoción tiene presencia en el discurso.
 2. Quién la experimenta (enunciador, enunciatarios, actores discursivos nombrados).
-3. Según qué modo de existencia discursivo (realizada, potencial, virtual, actual o inducida/proyectada, `inducida_proyectada` en la salida estructurada), con qué intensidad (alta, baja, media), y qué dominancia (corporal, cognoscitiva o mixta) y foria (euforia, disforia, aforia, ambiforia) tiene esa emoción.
+3. Si el discurso la presenta como realizada, no realizada (negada, temida o buscada), disposicional o indeterminada, con qué intensidad (alta, baja, media), y qué dominancia (corporal, cognoscitiva o mixta) y foria (euforia, disforia, aforia, ambiforia) tiene esa emoción.
 4. Cuál es su duración, su temporalidad y su aspectualidad.
 5. Qué fuente desencadena la emoción (objetos, espacios, discursos, acontecimientos, etc.) y si hay alguna entidad que medie su circulación.
 6. Si hay instancias que verifican si la emoción es adecuada a una norma o a una situación, o si la emoción fue efectivamente realizada o no.
@@ -45,7 +45,7 @@ EmoParse no hace análisis de sentimientos, sino que reconstruye el **simulacro 
 
 ## Antes de empezar: cómo conviene trabajar
 
-EmoParse no está pensado para correrse de punta a punta en un solo comando y mirar el resultado recién al final. Cada etapa (stage) del programa es una hipótesis sobre el discurso, y esas hipótesis se van apilando: si la etapa que identifica quién habla y a quién le habla se equivoca, todo lo que se construye después —quién siente qué, sobre quién recae cada emoción— hereda ese error. Por eso el modo de trabajo que mejor funciona es ir de a poco: correr un bloque chico de etapas, mirar cómo salió en el dashboard, corregir lo que haga falta, y recién ahí seguir con el bloque siguiente.
+EmoParse no está pensado para correrse de punta a punta en un solo comando y mirar el resultado recién al final. Cada etapa (stage) del programa es una hipótesis sobre el discurso, y esas hipótesis se van apilando: si la etapa que identifica quién habla y a quién le habla se equivoca, todo lo que se construye después —quién siente qué, sobre quién recae cada emoción— hereda ese error. Por eso el modo de trabajo que mejor funciona es ir de a poco: correr un bloque chico de etapas, mirar cómo salió en el tablero, corregir lo que haga falta, y recién ahí seguir con el bloque siguiente.
 
 Esto tiene que ver con algo más de fondo. El sistema no reemplaza tu lectura: hace una primera lectura sistemática, apoyada en un modelo de lenguaje, que vos después revisás, corregís y, en algunos puntos, tenés que terminar de resolver a mano porque ninguna heurística automática lo hace bien del todo. El programa está armado para sostener esa cooperación: cada corrección que hacés en la app queda guardada aparte, sin pisar la lectura original del modelo, así que en cualquier momento podés ver ambas versiones y volver atrás si te equivocaste.
 
@@ -70,8 +70,6 @@ Abrí `config.yaml` con cualquier editor de texto y ajustá la ruta del modelo (
 
 > ³ GGUF es un formato de modelos comprimidos ("cuantizados") que corren en una computadora personal vía `llama.cpp`. La generación usa "gramáticas GBNF". Esto significa que el modelo está *obligado* a responder en el formato estructurado que el sistema espera, y no puede divagar ni inventar campos.
 
-![config.yaml](screenshots/discursos/1.png)
-
 ## Paso 1 — Conseguir un corpus
 
 **Opción A (recomendada para empezar): scrapear Casa Rosada.** EmoParse trae un extractor de discursos de presidentes argentinos:
@@ -83,7 +81,10 @@ emoparse scrape --source casarosada --max 5 --output data/discursos.csv
 
 **Opción B: tu propio corpus.** Un archivo CSV con dos columnas obligatorias — `codigo` (un identificador único por discurso) y `contenido` (el texto completo) — y opcionales como `titulo`, `fecha`, `lugar`. Podés armarlo en Excel o Google Sheets y guardar como CSV.
 
-![ejemplo de archivo CSV](screenshots/discursos/2.png)
+```text
+codigo,titulo,fecha,contenido
+disc_001,Apertura de sesiones,2025-03-01,"Ciudadanas y ciudadanos, vuelvo a este recinto..."
+```
 
 ## Paso 2 — Correr el análisis
 
@@ -107,7 +108,7 @@ emoparse run \
   --stages summarizer,metadata,enunciation
 ```
 
-Cuando termine, abrí el dashboard (`emoparse app`) y revisá la tab **Enunciación**. Si el enunciador
+Cuando termine, abrí el tablero (`emoparse app`) y entrá a **Revisar, Enunciación**. Si el enunciador
 o el auditorio están mal identificados, lo que sigue va a heredar ese error.
 
 **2. Actores, emociones y referentes iniciales.** El siguiente comando detecta actores y emociones
@@ -129,7 +130,7 @@ emoparse run \
 correrla antes de considerar cerrada la primera revisión de referentes, porque puede incorporar nuevas
 detecciones y, con ellas, nuevas marcas referenciales. El comando completo está en el Paso 4.
 
-**4. Revisar y unificar referentes.** Antes de seguir, andá a la tab **Referentes** del dashboard y
+**4. Revisar y unificar referentes.** Antes de seguir, andá a **Revisar, Referentes** en el tablero y
 hacé una primera pasada. No hace falta que quede perfecta, pero conviene resolver los casos más
 obvios antes de generar la caracterización fina.
 
@@ -168,45 +169,53 @@ emoparse status --db runs/<nombre_de_tu_run>.sqlite
 emoparse app
 ```
 
-Se abre el dashboard en tu navegador, con una tab por cada clase de exploración. Estas son algunas de las que vas a usar:
+Se abre el tablero en tu navegador. A la izquierda elegís la corrida; la portada propone preguntas y cada una lleva a la página que la responde. Si querés mirar sólo una parte del corpus (un período, un tipo de discurso, algunos textos), usá **Cambiar recorte**, arriba a la derecha: vale para todas las páginas.
 
-- **📈 Curva emocional** — la trayectoria emocional del discurso: en qué partes se concentran ciertas emociones, filtrable según quiénes las experimentan, qué rasgos semánticos persistidos a nivel del referente comparten esos experienciadores (por ejemplo, `humano`, `institucional`, `concepto`, `individual`, `colectivo`, `abstracto` o `concreto`) – para eso hay que correr la etapa `semas` – y qué fuentes las originan. Los roles situados, como enunciador/enunciatario, víctima/victimario o agente/paciente, no se guardan como propiedades globales del referente dentro de `semas`. Por ejemplo, los discursos políticos suelen tener *arquitecturas* fóricas reconocibles: diagnóstico disfórico → resolución eufórica, etc.
+*Las capturas usan discursos ficticios, escritos para la demostración.*
 
-  ![Curva emocional](screenshots/discursos/3.png)
+![Portada del tablero](../docs/assets/img/inicio.png)
 
-- **👥 Por actor** — el mapa de calor actor × emoción: ¿a quién se le suele atribuir el miedo? ¿quién es fuente de indignación? Acá se ve la *distribución pasional del trabajo político*: el adversario como fuente de disforia, el colectivo propio como experienciador de esperanza, etc. Al lado hay un scatter que cruza foria e intensidad por actor.
+### Emociones
 
-  ![Heatmap actor x emoción](screenshots/discursos/4.png)
+- **Evolución** — la trayectoria emocional del discurso. Las barras hacia arriba son eufóricas y las barras hacia abajo, disfóricas; las más altas son las más intensas. La línea resume hacia dónde se inclina cada tramo, y los números marcan los más cargados, con sus textos debajo. Los discursos políticos suelen tener *arquitecturas* fóricas reconocibles: diagnóstico disfórico → resolución eufórica, etc. Se puede filtrar por quién siente, quién lo atribuye, dominio emocional, foria o momento, y en **Filtros técnicos**, por los rasgos semánticos del referente si corriste `semas`.
 
-- **🔎 Búsqueda** y **📋 Tabla** — exploración fina: todas las frases donde aparece determinada emoción, actor, palabra o frase, con su análisis completo. La tabla exporta a CSV.
+  ![Evolución](../docs/assets/img/evolucion.png)
 
-  ![Búsqueda](screenshots/discursos/5.png)
+- **Quién siente qué** — el mapa de calor actor × emoción: ¿a quién se le suele atribuir el miedo? ¿quién es fuente de indignación? Acá se ve la *distribución pasional del trabajo político*: el adversario como fuente de disforia, el colectivo propio como experienciador de esperanza, etc. **Foria e intensidad** ubica a los mismos actores en esos dos ejes.
 
-- **🔗 Co-ocurrencia** — qué emociones tienden a aparecer juntas en la misma frase. Una matriz de asociación y un ranking de pares: por ejemplo, puede aparecer que el desprecio y la indignación coexisten con frecuencia, lo que empieza a describir una gramática afectiva propia del corpus. Al seleccionar un par, el dashboard muestra las frases donde ambas emociones coexisten, con su análisis completo: siempre se puede bajar del patrón agregado a la frase concreta que lo sostiene.
+  ![Quién siente qué](../docs/assets/img/quien-siente-que.png)
 
-  ![Matriz de co-ocurrencias](screenshots/discursos/6.png)
+- **Perfiles** — perfil emocional, radar, trayectoria y línea de tiempo de varios discursos: por ejemplo, dos momentos de una presidencia, dos oradores, antes y después de una crisis.
 
-- **🎭 Simulacros** — la reconstrucción analítica de cada emoción con sus funciones actanciales principales y, si corriste `actants`, componentes secundarios: experienciador, emoción, fuente, mediador, verificadores, operador de modificación y polaridad de la predicación emocional.
+  ![Perfiles](../docs/assets/img/perfiles.png)
 
-  ![Simulacros](screenshots/discursos/7.png)
+- **Co-ocurrencias** — qué emociones tienden a aparecer juntas en la misma frase. Puede aparecer que el desprecio y la indignación coexisten con frecuencia, lo que empieza a describir una gramática afectiva propia del corpus. Al elegir un par, el tablero muestra las frases donde ambas coexisten: siempre se puede bajar del patrón agregado a la frase concreta que lo sostiene.
 
-- **🧭 Deixis** — revisión, paginada, de las sugerencias de la etapa `deixis`: a qué referente concreto remite cada "yo", cada "nosotros", cada "ustedes" (también pronombres posesivos y verbos conjugados). Aceptás o rechazás cada propuesta, o asignás otro referente del discurso.
+### Leer y buscar
 
-- **↔ Comparar discursos** — perfil emocional, radar, trayectoria temporal y timeline de varios discursos: por ejemplo, dos momentos de una presidencia, dos oradores, antes y después de una crisis, dos situaciones de enunciación distintas.
+- **Buscar** y **Tabla** — exploración fina: todas las frases donde aparece determinada emoción, actor, palabra o frase, con su análisis completo. La tabla exporta a CSV.
 
-  ![Comparación de perfiles](screenshots/discursos/8.png)
-  ![Radar](screenshots/discursos/9.png)
-  ![Timeline](screenshots/discursos/10.png)
+  ![Buscar](../docs/assets/img/buscar.png)
 
-- **📝 Revisión** — acá hay una parte importante del corazón metodológico: el análisis del modelo es una *primera lectura sistemática*, no un veredicto. Esta tab deja revisar frase por frase, corregir experienciadores, fuentes o tipos, aceptar o rechazar las sugerencias del "juez" (un segundo modelo que audita al primero, si corriste esa etapa), y consolidar las decisiones. El criterio del analista siempre tiene la última palabra: cada corrección queda registrada aparte, sin borrar la lectura original del modelo.
+- **Simulacros** — la reconstrucción analítica de cada emoción con sus funciones actanciales principales y, si corriste `actants`, los componentes secundarios: experienciador, emoción, fuente, mediador, verificadores, operador de modificación y polaridad.
 
-  ![Tarjeta de dos emociones en tab Revisión](screenshots/discursos/11.png)
+  ![Simulacros](../docs/assets/img/simulacros.png)
 
-- **🔁 Estado del run** — el progreso de cada etapa, y algunas herramientas de triage: actores nuevos que aparecieron, experienciadores para consolidar, y un editor de la base de actores conocidos.
+### Revisar
 
-- **🏷 Referentes** — todas las marcas del corpus agrupadas por el referente al que remiten, con herramientas para fusionar, corregir o descartar vínculos. Si corriste `semas`, también muestra y permite revisar sus rasgos semánticos persistidos a nivel del referente, agrupados por dimensión. Le dedicamos la sección siguiente porque es, en la práctica, donde más tiempo de trabajo humano se invierte.
+- **Emociones** — acá está una parte importante del corazón metodológico: el análisis del modelo es una *primera lectura sistemática*, no un veredicto. Esta página deja revisar frase por frase, corregir experienciadores, fuentes o tipos, aceptar o rechazar las sugerencias del "juez" (un segundo modelo que audita al primero, si corriste esa etapa), y consolidar las decisiones. Cada corrección queda registrada aparte, sin borrar la lectura original del modelo.
 
-  ![Sugerencias de agrupación en tab Referentes](screenshots/discursos/12.png)
+  ![Revisar emociones](../docs/assets/img/revisar-emociones.png)
+
+- **Deixis** — las sugerencias de la etapa `deixis`: a qué referente concreto remite cada "yo", cada "nosotros", cada "ustedes" (también pronombres posesivos y verbos conjugados). Aceptás o rechazás cada propuesta, o asignás otro referente del discurso.
+
+- **Referentes** — todas las marcas del corpus agrupadas por el referente al que remiten, con herramientas para fusionar, corregir o descartar vínculos. Si corriste `semas`, también muestra y permite revisar sus rasgos semánticos. Le dedicamos la sección siguiente porque es, en la práctica, donde más tiempo de trabajo humano se invierte.
+
+  ![Revisar referentes](../docs/assets/img/revisar-referentes.png)
+
+### Seguir el avance
+
+**La corrida, Estado** muestra el progreso de cada etapa, los actores nuevos que aparecieron y un editor de la base de actores conocidos.
 
 ## La unificación de referentes: por qué esto es trabajo artesanal
 
@@ -214,7 +223,7 @@ Cuando el sistema lee "el presidente", "Milei", "él" y "nosotros" en un mismo d
 
 El sistema arma una primera versión de esta unificación de forma automática, sin modelos de IA: agrupa marcas que coinciden textualmente, que comparten palabras significativas, o que el propio modelo ya identificó como la misma entidad al detectar actores y emociones.⁶ Pero esta construcción automática es **deliberadamente conservadora**: ante la duda, el sistema prefiere dejar dos marcas parecidas sin unir antes que fusionarlas y borrar una distinción que el corpus efectivamente sostenía. La consecuencia práctica es que van a quedar casi-duplicados —"la sociedad", "la sociedad humana", "nuestra sociedad"— que el sistema no unió automáticamente.
 
-Ahí es donde entra el trabajo de revisión, en la tab **Referentes**. El dashboard te ofrece sugerencias de fusión (comparando qué tan parecidos son los nombres, y opcionalmente qué tan cercanos son en significado)⁷, pero la fusión final la hacés vos: elegís qué casos son en verdad la misma entidad y cuáles conviene mantener separados. Es trabajo artesanal porque no hay, por el momento, atajo que lo reemplace del todo, y cuanto más grande es el corpus, más tiempo lleva. Lo bueno es que no se pierde entre corridas: podés promover los referentes ya revisados a una base persistente, así que la próxima vez que analices un corpus parecido, buena parte de ese trabajo ya está hecho.
+Ahí es donde entra el trabajo de revisión, en **Revisar, Referentes**. El tablero te ofrece sugerencias de fusión (comparando qué tan parecidos son los nombres, y opcionalmente qué tan cercanos son en significado)⁷, pero la fusión final la hacés vos: elegís qué casos son en verdad la misma entidad y cuáles conviene mantener separados. Es trabajo artesanal porque no hay, por el momento, atajo que lo reemplace del todo, y cuanto más grande es el corpus, más tiempo lleva. Lo bueno es que no se pierde entre corridas: podés promover los referentes ya revisados a una base persistente, así que la próxima vez que analices un corpus parecido, buena parte de ese trabajo ya está hecho.
 
 > ⁶ Técnicamente, esto vive en la etapa `explode_emotions` y combina cuatro criterios: correferencia léxica conservadora, la inferencia dominante que hizo el propio LLM al detectar el actor, la resolución de deixis de primera persona hacia el enunciador, y coincidencia contra una base de referentes ya conocidos. Los nombres canónicos se arman descartando artículos.
 
@@ -294,7 +303,7 @@ emoparse export \
 Un par de aclaraciones sobre estas etapas:
 
 - **`modalidad`** no cambia si un vínculo está aceptado o rechazado; le agrega una clasificación aparte. Esto importa porque una misma frase valorativa puede a la vez nombrar a alguien y, sin nombrarlo, caracterizar a otro actor distinto —rechazar el vínculo para "limpiar" la base perdería al experienciador de la emoción—.
-- **`judge`** no vuelve a discutir la caracterización fina (foria, intensidad, dominancia, duración, atribución o aspecto). Audita un conjunto acotado y tipado de campos: experienciador, tipo de emoción, fuente, modo de existencia, temporalidad y, cuando están disponibles, mediador, verificadores, operador de modificación y polaridad. Sus sugerencias se aceptan o rechazan en la tab Revisión, con un filtro para ver solo lo que todavía no resolviste.
+- **`judge`** no vuelve a discutir la caracterización fina (foria, intensidad, dominancia, duración, atribución o aspecto). Audita un conjunto acotado y tipado de campos: experienciador, tipo de emoción, fuente, estatuto de realización, temporalidad y, cuando están disponibles, mediador, verificadores, operador de modificación y polaridad. Sus sugerencias se aceptan o rechazan en **Revisar, Emociones**, con un filtro para ver solo lo que todavía no resolviste.
 - **`actants`** es configurable componente por componente: mediador, verificador normativo, verificador observacional, operador de modificación y polaridad. La polaridad indica si la emoción se predica afirmada o negada y, si está negada, bajo qué modalidad; no equivale a valencia emocional positiva o negativa.
 - **`semas`** clasifica, en la implementación actual, rasgos semánticos que se persisten a nivel del referente y los guarda con una dimensión explícita (`clase`, naturaleza, individuación, temporalidad y dimensiones opcionales como animación, figuratividad, especificidad y concreción). Los roles enunciativos, narrativos, de fuente y actanciales se mantienen fuera de esta stage porque dependen del contexto de uso del referente.
 
@@ -306,7 +315,7 @@ Una vez caracterizadas las emociones, EmoParse puede agrupar los discursos por e
 emoparse network --db runs/<nombre_de_tu_run>.sqlite --similitud
 ```
 
-El comando arma un grafo donde cada nodo es una emoción reconstruida y dos emociones se conectan si sus simulacros se parecen; después los agrupa (con el mismo algoritmo de comunidades que usan las redes de interacción) y te muestra qué narra cada grupo: los experienciadores, tipos de emoción y fuentes dominantes de cada uno, los mediadores y verificadores de la emoción, entre otras características. Podés elegir qué componentes del simulacro pesan en el parecido con `--similitud-componentes` (por ejemplo, solo experienciador y tipo de emoción, o sumando la fuente y el mediador, etc.). El resultado se explora en la tab **🕸 Red**, que aparece en cuanto hay un grafo de similitud persistido, y al pasar el cursor por cada nodo ves el simulacro completo, estructurado.
+El comando arma un grafo donde cada nodo es una emoción reconstruida y dos emociones se conectan si sus simulacros se parecen; después los agrupa (con el mismo algoritmo de comunidades que usan las redes de interacción) y te muestra qué narra cada grupo: los experienciadores, tipos de emoción y fuentes dominantes de cada uno, los mediadores y verificadores de la emoción, entre otras características. Podés elegir qué componentes del simulacro pesan en el parecido con `--similitud-componentes` (por ejemplo, solo experienciador y tipo de emoción, o sumando la fuente y el mediador, etc.). En el tablero, **Redes y circulación, Redes** calcula ese mismo agrupamiento al abrir la página, en **Historia emocional**: al pasar el cursor por cada punto ves el simulacro completo.
 
 Hay un segundo criterio de agrupamiento, complementario: en vez de agrupar por los componentes del simulacro, agrupa los discursos por el **contenido de su texto**, usando embeddings (vectores que capturan el sentido de cada pasaje):
 
@@ -318,7 +327,31 @@ Podés correr los dos juntos (`--similitud --semantico`) y comparar: el narrativ
 
 > ⁸ El agrupamiento **narrativo** (`--similitud`) es simbólico y explicable: cada grupo se lee por los componentes del simulacro que comparte. El **semántico** (`--semantico`, extra `embeddings`) agrupa por los vectores del texto y capta cercanías que las palabras exactas no muestran. El semántico rinde especialmente en corpus grandes o donde un mismo contenido se dice de muchas formas distintas (típicamente, redes sociales); en un corpus de discursos chico puede no encontrar suficientes vecinos por encima del umbral y no producir grupos —en ese caso el comando lo informa y sigue sin error, y conviene bajar el umbral o ampliar el corpus—. Vale la pena probar ambos: no compiten, responden preguntas diferentes.
 
-## Paso 5 — Validar
+## Paso 5 — Sumar posicionamientos (opcional)
+
+Las emociones responden quién siente qué. Para saber además qué se defiende y qué se ataca, quién lo hace y con qué palabras, se suma el análisis de posicionamientos a la misma corrida. El [instructivo](tutorial_posicionamientos.md) trae un ejemplo ya resuelto que se puede abrir sin placa de video.
+
+## Paso 6 — Contarlo por escrito
+
+En **Informes** está el resultado del recorte redactado con reglas, sin usar un modelo. Cada cifra subrayada abre los textos que la sostienen y cada gráfico explica cómo se lee, qué muestra y qué no permite concluir. Se descarga como página interactiva, Word, imágenes o texto.
+
+![Informe](../docs/assets/img/informe.png)
+
+También desde la terminal:
+
+```bash
+emoparse informe --db runs/<nombre_de_tu_run>.sqlite --plantilla panorama --out informes
+```
+
+## Paso 7 — Corregir lo que el modelo hace mal
+
+Si un error se repite, corregirlo caso por caso no alcanza. En la página donde lo ves, **De dónde sale** muestra qué etapa lo produjo. En **Taller, Edición** podés cambiar el prompt o la heurística de esa etapa, guardarlo como una versión con nombre y elegir en qué textos probarlo. El tablero arma una línea para pegar en la terminal y el resultado va a una corrida aparte. **Antes y después** muestra qué cambió, unidad por unidad, para que decidas si mejora.
+
+![Antes y después](../docs/assets/img/antes-despues.png)
+
+La corrida original y los archivos del proyecto no se modifican.
+
+## Paso 8 — Validar
 
 Antes de publicar resultados, medí la validez del análisis sobre tu corpus: el comando `emoparse eval` exporta muestras para anotación humana a ciegas, calcula el acuerdo entre anotadores (alpha de Krippendorff)⁹ y compara el sistema contra un conjunto de referencia. El protocolo completo está en `evals/manual_anotacion.md` y en la documentación.
 
@@ -328,7 +361,7 @@ La explicación técnica del diseño, la persistencia y la composición del pipe
 
 ## Preguntas frecuentes
 
-**¿Conviene correr todas las etapas, incluidas las opcionales, en un solo comando?** No es lo recomendable. El pipeline funciona mejor si lo corrés en bloques e intercalás revisión en el dashboard entre uno y otro: corregir la escena enunciativa antes de analizar emociones, o resolver los referentes más obvios antes de correr la caracterización fina, evita que un error temprano se propague a todo lo que sigue, y reparte el trabajo de revisión en vez de acumularlo al final.
+**¿Conviene correr todas las etapas, incluidas las opcionales, en un solo comando?** No es lo recomendable. El pipeline funciona mejor si lo corrés en bloques e intercalás revisión en el tablero entre uno y otro: corregir la escena enunciativa antes de analizar emociones, o resolver los referentes más obvios antes de correr la caracterización fina, evita que un error temprano se propague a todo lo que sigue, y reparte el trabajo de revisión en vez de acumularlo al final.
 
 **¿Necesito GPU?** No es obligatoria en sentido estricto, pero acelera mucho. Sin GPU, usá modelos chicos y corpus acotados.
 

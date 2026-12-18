@@ -154,9 +154,9 @@ paths:
   inputs_dir: ${EMOPARSE_INPUTS_DIR:-data}
 versions:
   knowledge: v19
-  prompt: v76
-  ontology: v30
-  schema: v55
+  prompt: v79
+  ontology: v31
+  schema: v56
 logging:
   level: INFO
   log_to_file: true

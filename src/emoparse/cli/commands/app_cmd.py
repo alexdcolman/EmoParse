@@ -65,9 +65,9 @@ def register(subparsers: argparse._SubParsersAction) -> None:  # type: ignore[ty
     """Registra el subcomando `app` en el parser principal."""
     parser: argparse.ArgumentParser = subparsers.add_parser(
         "app",
-        help="Lanza el dashboard Streamlit de EmoParse.",
+        help="Abre el tablero en el navegador.",
         description=(
-            "Inicia el servidor Streamlit y abre el dashboard en el navegador.\n"
+            "Inicia el tablero y lo abre en el navegador.\n"
             "Equivalente a: streamlit run src/emoparse/app/__main__.py"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,

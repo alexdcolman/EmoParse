@@ -38,6 +38,10 @@ POST_COLUMNS: tuple[str, ...] = (
     "plataforma",
     "autor_handle",
     "autor_display",
+    "autor_bio",
+    "autor_seguidores",
+    "autor_siguiendo",
+    "autor_verificado",
     "texto",
     "fecha",
     "lang",
@@ -208,11 +212,34 @@ def _normalize_row(row: dict[str, Any], path: Path) -> dict[str, Any]:
     media = row.get("media")
     raw = row.get("raw")
 
+    def profile_count(key: str) -> int | None:
+        value = row.get(key)
+        if value is None or (isinstance(value, float) and pd.isna(value)):
+            return None
+        if isinstance(value, bool):
+            return None
+        try:
+            count = int(value)
+        except (ValueError, TypeError, OverflowError):
+            return None
+        return count if count >= 0 else None
+
+    verified_raw = row.get("autor_verificado")
+    verified: int | None = None
+    if isinstance(verified_raw, bool):
+        verified = int(verified_raw)
+    elif verified_raw in (0, 1):
+        verified = int(verified_raw)
+
     return {
         "post_id": post_id,
         "plataforma": _s(row.get("plataforma")) or "desconocida",
         "autor_handle": _s(row["autor_handle"]).lstrip("@"),
         "autor_display": _s(row.get("autor_display")),
+        "autor_bio": _s(row.get("autor_bio")) or None,
+        "autor_seguidores": profile_count("autor_seguidores"),
+        "autor_siguiendo": profile_count("autor_siguiendo"),
+        "autor_verificado": verified,
         "texto": texto,
         "fecha": _s(row.get("fecha")) or None,
         "lang": _s(row.get("lang")) or None,
@@ -268,17 +295,35 @@ def _validate_texto(df: pd.DataFrame, path: Path) -> None:
         )
 
 
+def _first_available_author_value(group: pd.DataFrame, column: str) -> Any:
+    """Primero disponible de un campo opcional de perfil en un grupo de posts."""
+    # Un post sin metadatos no debe desplazar otro que sí los contiene.
+    return next(
+        (
+            value
+            for value in group[column].tolist()
+            if value is not None
+            and not (isinstance(value, float) and pd.isna(value))
+            and value != ""
+        ),
+        None,
+    )
+
+
 def _build_autores(df_posts: pd.DataFrame) -> pd.DataFrame:
     """Deriva el DataFrame de autores desde los posts (uno por handle)."""
     grouped = df_posts.groupby(["plataforma", "autor_handle"], sort=True)
     rows = []
     for (plataforma, handle), grp in grouped:
-        displays = [d for d in grp["autor_display"].tolist() if d]
         rows.append(
             {
                 "plataforma": plataforma,
                 "handle": handle,
-                "display_name": displays[0] if displays else None,
+                "display_name": _first_available_author_value(grp, "autor_display"),
+                "bio": _first_available_author_value(grp, "autor_bio"),
+                "seguidores": _first_available_author_value(grp, "autor_seguidores"),
+                "siguiendo": _first_available_author_value(grp, "autor_siguiendo"),
+                "verificado": _first_available_author_value(grp, "autor_verificado"),
                 "n_posts": int(len(grp)),
             }
         )

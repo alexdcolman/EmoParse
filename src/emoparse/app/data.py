@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
@@ -451,7 +452,7 @@ def get_discurso_header(db_path: Path, codigo: str) -> dict[str, Any]:
         "tipo_discurso": meta.get("tipo_discurso"),
         "lugar": ", ".join(str(p) for p in lugar_parts) if lugar_parts else None,
         "enunciador": enun.get("enunciador"),
-        "enunciatarios": enun.get("enunciatarios"),
+        "enunciatarios": _as_json_list(enun.get("enunciatarios")),
         "genre_id": presentation.genre_id if presentation else None,
         "genre_display_name": (presentation.display_name if presentation else None),
         "input_metadata": input_metadata,
@@ -500,12 +501,18 @@ def get_emociones_full(db_path: Path, codigo: str) -> list[dict[str, Any]]:
     juicio (si existe). Indexable por (frase_idx, emocion_idx).
     """
     with _ro_connect(db_path) as conn:
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(emociones)")}
+        sel_est = (
+            "e.estatuto_realizacion"
+            if "estatuto_realizacion" in cols
+            else "NULL AS estatuto_realizacion"
+        )
         rows = conn.execute(
             "SELECT e.codigo, e.frase_idx, e.emocion_idx, "
             "e.experienciador, e.experienciador_marca, e.experienciador_canonico, "
             "e.tipo_emocion, e.tipo_emocion_canonico, "
             "e.fuente_marca, e.fuente_inferencia, "
-            "e.modo_existencia, e.tipo_configuracion, "
+            f"e.modo_existencia, {sel_est}, e.tipo_configuracion, "
             "e.caracterizacion_payload, e.actantes_payload, "
             "j.coherente, j.issues, j.confianza, j.sugerencias "
             "FROM emociones e "
@@ -530,6 +537,7 @@ def get_emociones_full(db_path: Path, codigo: str) -> list[dict[str, Any]]:
                 "fuente_marca": row["fuente_marca"],
                 "fuente_inferencia": row["fuente_inferencia"],
                 "modo_existencia": row["modo_existencia"],
+                "estatuto_realizacion": row["estatuto_realizacion"],
                 "tipo_configuracion": row["tipo_configuracion"],
                 "caracterizacion": _parse_json(row["caracterizacion_payload"]) or {},
                 "actantes": _parse_json(row["actantes_payload"]) or {},
@@ -1675,7 +1683,7 @@ def get_frase_emociones_brief(
                 or "—"
             )
             emo = (r["tipo_emocion_canonico"] or r["tipo_emocion"] or "").strip() or "—"
-            modo = (r["modo_existencia"] or "").strip() or "—"
+            modo = (r["modo_existencia"] or "").strip() or "—"  # histórico; vista compat.
             out.setdefault(key, []).append(
                 {
                     "emocion_idx": int(r["emocion_idx"]),
@@ -1749,6 +1757,260 @@ def get_enunciation_full(db_path: Path, codigo: str) -> dict[str, Any] | None:
     }
 
 
+def get_control(db_path: Path) -> dict[str, int]:
+    """Cuánto falta o conviene revisar antes de interpretar una corrida."""
+    try:
+        etapas = get_stage_statuses(db_path)
+    except (sqlite3.Error, ValueError, KeyError):
+        etapas = []
+    salida = {
+        "pendientes": sum(e.pending for e in etapas if e.ejecutada),
+        "errores": sum(e.failed for e in etapas),
+    }
+    consultas = {
+        "objetadas": "SELECT COUNT(*) FROM judgments WHERE coherente = 0",
+        "referentes": "SELECT COUNT(*) FROM mencion_canonico WHERE status = 'proposed'",
+    }
+    with _ro_connect(db_path) as conn:
+        for clave, sql in consultas.items():
+            try:
+                salida[clave] = int(conn.execute(sql).fetchone()[0])
+            except sqlite3.OperationalError:
+                salida[clave] = 0
+    return salida
+
+
+def get_enunciacion_por_texto(db_path: Path) -> dict[str, dict[str, Any]]:
+    """Enunciador, destinatarios (enunciatarios y auditorio) y colectivos de cada texto."""
+    out: dict[str, dict[str, Any]] = {}
+    with _ro_connect(db_path) as conn:
+        for r in conn.execute("SELECT codigo, enunciation_payload FROM discursos"):
+            payload = _json_or_none(r["enunciation_payload"])
+            payload = payload if isinstance(payload, dict) else {}
+            personas = _as_json_list(payload.get("enunciatarios")) + _as_json_list(
+                payload.get("auditorio")
+            )
+            out[str(r["codigo"])] = {
+                "enunciador": str(payload.get("enunciador") or ""),
+                "destinatarios": [
+                    str(p.get("actor") or "") for p in personas if isinstance(p, dict)
+                ],
+                "colectivos": [
+                    str(c.get("nombre") or "")
+                    for c in _as_json_list(payload.get("colectivos_identificacion"))
+                    if isinstance(c, dict)
+                ],
+            }
+    return out
+
+
+def get_emociones_filtrables(db_path: Path) -> pd.DataFrame:
+    """`get_emociones_enriched` con las columnas de los filtros básicos."""
+    from emoparse.app.filtros import agregar_columnas
+
+    return agregar_columnas(
+        get_emociones_enriched(db_path),
+        get_enunciacion_por_texto(db_path),
+        deixis=get_deixis_por_marca(db_path),
+    )
+
+
+def get_deixis_por_marca(db_path: Path) -> dict[tuple[str, int, str], frozenset[str]]:
+    """Tipos de referente que deixis asignó a cada marca, sin los descartados."""
+    tipos: dict[tuple[str, int, str], set[str]] = {}
+    with _ro_connect(db_path) as conn:
+        try:
+            filas = conn.execute(
+                "SELECT m.codigo, m.unit_idx, m.marca, mc.deixis_tipo AS tipo "
+                "FROM menciones m JOIN mencion_canonico mc ON mc.mencion_id = m.id "
+                "WHERE mc.deixis_tipo IS NOT NULL AND mc.status != 'rejected'"
+            ).fetchall()
+        except sqlite3.OperationalError:  # corrida anterior a deixis
+            return {}
+    for f in filas:
+        clave = (str(f["codigo"]), int(f["unit_idx"]), str(f["marca"] or "").strip().lower())
+        tipos.setdefault(clave, set()).add(str(f["tipo"]))
+    return {clave: frozenset(valores) for clave, valores in tipos.items()}
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  Valoraciones
+# ══════════════════════════════════════════════════════════════════════════════
+
+
+def get_valoracion_unidades(db_path: Path) -> pd.DataFrame:
+    """Unidades del análisis de valoraciones y su estado; vacío si no se corrió."""
+    with _ro_connect(db_path) as conn:
+        try:
+            filas = conn.execute(
+                "SELECT codigo, indice, texto, frases, estado, motivo, nota "
+                "FROM valoracion_unidades ORDER BY codigo, indice"
+            ).fetchall()
+        except sqlite3.OperationalError:
+            return pd.DataFrame()
+    return pd.DataFrame([{**dict(f), "frases": json.loads(f["frases"])} for f in filas])
+
+
+def _tabla(conn: sqlite3.Connection, consulta: str) -> list[dict[str, Any]]:
+    """Filas de una consulta, o ninguna si la corrida es anterior a esa tabla."""
+    try:
+        return [dict(f) for f in conn.execute(consulta)]
+    except sqlite3.OperationalError:
+        return []
+
+
+def get_posiciones(db_path: Path, *, con_rechazadas: bool = False) -> pd.DataFrame:
+    """Una fila por posición: quién valora qué, con sus palabras y su ubicación.
+
+    Combina lo que propuso el modelo con lo que decidió una persona: `revision`
+    dice en qué estado quedó cada una y `grupo`, bajo qué nombre se reúne su
+    objeto. `frases` son las de la corrida donde cae la evidencia, para poder
+    cruzarla con las emociones.
+    """
+    from emoparse.analysis.valoraciones import completar, frases_de
+    from emoparse.storage.valoraciones import huella
+
+    unidades = get_valoracion_unidades(db_path)
+    if unidades.empty:
+        return pd.DataFrame()
+    with _ro_connect(db_path) as conn:
+        propuestas = _tabla(conn, "SELECT * FROM valoraciones ORDER BY codigo, indice, orden")
+        revisiones = _tabla(conn, "SELECT * FROM valoracion_revisiones ORDER BY revisada")
+        grupos = {
+            f["clave"]: f["grupo"] for f in _tabla(conn, "SELECT clave, grupo FROM objeto_grupos")
+        }
+        textos = {
+            (str(f["codigo"]), int(f["unit_idx"])): str(f["frase"] or "")
+            for f in conn.execute("SELECT codigo, unit_idx, frase FROM frases")
+        }
+    decididas = {(r["codigo"], r["indice"], r["clave"]): r for r in revisiones}
+    filas = []
+    for propuesta in propuestas:
+        detalle = json.loads(propuesta.pop("detalle"))
+        fila = propuesta | {
+            k: detalle.get(k) or [] for k in ("evidencias", "tramos_ancla", "variantes")
+        }
+        fila["clave_posicion"] = huella(fila)
+        revision = decididas.get((fila["codigo"], fila["indice"], fila["clave_posicion"]))
+        fila["revision"] = revision["decision"] if revision else "sin_revisar"
+        if fila["revision"] == "agregada":  # el modelo la encontró en un análisis posterior
+            fila["revision"] = "aceptada"
+        if revision and revision["decision"] == "corregida":
+            fila |= json.loads(revision["datos"])
+        filas.append(fila)
+    ya_estan = {(f["codigo"], f["indice"], f["clave_posicion"]) for f in filas}
+    for revision in revisiones:
+        lugar = (revision["codigo"], revision["indice"], revision["clave"])
+        if revision["decision"] == "agregada" and lugar not in ya_estan:
+            filas.append(
+                {"variantes": [], "tramos_ancla": [], "ancla": None, "fuente": None}
+                | json.loads(revision["datos"])
+                | {
+                    "codigo": revision["codigo"],
+                    "indice": revision["indice"],
+                    "orden": 1000,
+                    "clave_posicion": revision["clave"],
+                    "revision": "agregada",
+                    "deteccion": "agregada",
+                }
+            )
+    if not con_rechazadas:
+        filas = [f for f in filas if f["revision"] != "rechazada"]
+    por_unidad = {(u.codigo, u.indice): u for u in unidades.itertuples(index=False)}
+    filas = [
+        f
+        for f in filas
+        if (unidad := por_unidad.get((f["codigo"], f["indice"])))
+        and (f["revision"] != "agregada" or _sigue_en(unidad.texto, f["evidencias"]))
+    ]
+    if not filas:
+        return pd.DataFrame()
+    for fila in filas:
+        unidad = por_unidad[fila["codigo"], fila["indice"]]
+        fila["texto"] = unidad.texto
+        propias = [(i, textos.get((fila["codigo"], i), "")) for i in unidad.frases]
+        fila["frases"] = frases_de(unidad.texto, propias, [e["tramo"] for e in fila["evidencias"]])
+    filas.sort(key=lambda f: (f["codigo"], f["indice"], f["orden"]))
+
+    enunciadores = {c: e["enunciador"] for c, e in get_enunciacion_por_texto(db_path).items()}
+    contexto = get_post_contexto(db_path)
+    if not contexto.empty:  # sin la etapa enunciation, quien enuncia es la cuenta
+        for codigo, cuenta in zip(contexto["codigo"], contexto["autor_handle"], strict=True):
+            enunciadores[str(codigo)] = enunciadores.get(str(codigo)) or str(cuenta or "")
+    return completar(pd.DataFrame(filas), enunciadores, grupos)
+
+
+def _sigue_en(texto: str, evidencias: list[dict[str, Any]]) -> bool:
+    """Si la evidencia anotada a mano todavía está en su lugar del texto."""
+    return all(texto[slice(*e["tramo"])] == e["texto"] for e in evidencias)
+
+
+def get_revisiones_sueltas(db_path: Path) -> int:
+    """Decisiones sobre posiciones que el último análisis ya no propone."""
+    from emoparse.storage.valoraciones import huella
+
+    with _ro_connect(db_path) as conn:
+        propuestas = _tabla(conn, "SELECT * FROM valoraciones")
+        revisiones = _tabla(
+            conn,
+            "SELECT codigo, indice, clave FROM valoracion_revisiones WHERE decision != 'agregada'",
+        )
+    vigentes = {
+        (p["codigo"], p["indice"], huella(p | json.loads(p["detalle"]))) for p in propuestas
+    }
+    return sum((r["codigo"], r["indice"], r["clave"]) not in vigentes for r in revisiones)
+
+
+def get_objetos_decididos(
+    db_path: Path,
+) -> tuple[dict[str, str], dict[str, list[str]], set[frozenset[str]]]:
+    """Grupo de cada objeto, quiénes intervienen en cada grupo y pares ya separados."""
+    with _ro_connect(db_path) as conn:
+        grupos = _tabla(conn, "SELECT clave, grupo FROM objeto_grupos")
+        referentes = _tabla(conn, "SELECT grupo, referentes FROM objeto_referentes")
+        descartes = _tabla(conn, "SELECT una, otra FROM objeto_descartes")
+    return (
+        {f["clave"]: f["grupo"] for f in grupos},
+        {f["grupo"]: json.loads(f["referentes"]) for f in referentes},
+        {frozenset((f["una"], f["otra"])) for f in descartes},
+    )
+
+
+def get_intervinientes(db_path: Path, posiciones: pd.DataFrame) -> dict[str, set[str]]:
+    """Referente → objetos donde interviene. En un grupo revisado manda lo confirmado."""
+    from emoparse.analysis.valoraciones import intervienen
+
+    _, confirmados, _ = get_objetos_decididos(db_path)
+    libres = posiciones[~posiciones["grupo"].isin(list(confirmados))]
+    salida = intervienen(libres["objeto"], list_canonicos(db_path))
+    for grupo, quienes in confirmados.items():
+        propios = set(posiciones.loc[posiciones["grupo"] == grupo, "objeto"])
+        for quien in quienes:
+            salida[quien] = salida.get(quien, set()) | propios
+    return {quien: objetos for quien, objetos in salida.items() if objetos}
+
+
+def get_objetadas(db_path: Path) -> list[tuple[str, int]]:
+    """Unidad de cada emoción que el juez automático objetó."""
+    with _ro_connect(db_path) as conn:
+        filas = _tabla(conn, "SELECT codigo, frase_idx FROM judgments WHERE coherente = 0")
+    return [(str(f["codigo"]), int(f["frase_idx"])) for f in filas]
+
+
+def get_recursos(db_path: Path) -> pd.DataFrame:
+    """Prompts, ontologías y heurísticas que usó cada etapa, con su texto."""
+    with _ro_connect(db_path) as conn:
+        try:
+            filas = conn.execute(
+                "SELECT s.stage, s.tipo, s.nombre, s.huella, s.desde, r.texto "
+                "FROM stage_recursos s JOIN recursos r ON r.huella = s.huella "
+                "ORDER BY s.stage, s.tipo, s.nombre, s.desde"
+            ).fetchall()
+        except sqlite3.OperationalError:
+            return pd.DataFrame()
+    return pd.DataFrame([dict(f) for f in filas])
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 #  Corpus de posts (género tuit): lectores para las tabs de tecnodiscurso
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1778,6 +2040,129 @@ def get_posts(db_path: Path) -> pd.DataFrame:
         rec.update(_unpack_json_dict(row["metricas"], prefix="metricas__"))
         records.append(rec)
     return pd.DataFrame(records)
+
+
+def get_posts_con_foria(db_path: Path) -> dict[str, dict[str, Any]]:
+    """Todos los posts por identificador, con la foria dominante de sus emociones."""
+    with _ro_connect(db_path) as conn:
+        try:
+            filas = conn.execute("SELECT * FROM posts ORDER BY fecha, post_id").fetchall()
+        except sqlite3.OperationalError:
+            return {}
+        forias = _foria_dominante_map(conn)
+    return {str(f["post_id"]): _post_record(f, forias) for f in filas}
+
+
+def get_forias(db_path: Path) -> dict[str, str]:
+    """Foria dominante de cada texto, según sus emociones."""
+    with _ro_connect(db_path) as conn:
+        return _foria_dominante_map(conn)
+
+
+def get_tipos_de_discurso(db_path: Path) -> dict[str, str]:
+    """Tipo de discurso de cada texto, si la etapa `metadata` lo resolvió."""
+    with _ro_connect(db_path) as conn:
+        filas = conn.execute("SELECT codigo, metadata_payload FROM discursos").fetchall()
+    tipos = {
+        str(f["codigo"]): str(
+            (_json_or_none(f["metadata_payload"]) or {}).get("tipo_discurso") or ""
+        )
+        for f in filas
+    }
+    return {codigo: tipo.strip() for codigo, tipo in tipos.items() if tipo.strip()}
+
+
+def get_unidades(db_path: Path) -> pd.DataFrame:
+    """Cada unidad con su texto, quién la enuncia y cuándo. En posts, la cuenta."""
+    contexto = get_post_contexto(db_path)
+    cuentas: dict[str, tuple[str, str]] = {}
+    if not contexto.empty:
+        cuentas = {
+            str(f.codigo): (str(f.autor_handle or ""), str(f.fecha or ""))
+            for f in contexto.itertuples(index=False)
+        }
+    escenas = get_enunciacion_por_texto(db_path)
+    titulos = codigo_labels(db_path)
+    with _ro_connect(db_path) as conn:
+        fechas = {
+            str(f["codigo"]): str((_json_or_none(f["input"]) or {}).get("fecha") or "")
+            for f in conn.execute("SELECT codigo, input FROM discursos")
+        }
+        filas = conn.execute(
+            "SELECT codigo, unit_idx, frase FROM frases ORDER BY codigo, unit_idx"
+        ).fetchall()
+    return pd.DataFrame(
+        [
+            {
+                "codigo": codigo,
+                "unidad": int(f["unit_idx"]),
+                "titulo": titulos.get(codigo, codigo),
+                "quien": cuentas.get(codigo, ("", ""))[0]
+                or escenas.get(codigo, {}).get("enunciador", ""),
+                "fecha": cuentas.get(codigo, ("", ""))[1] or fechas.get(codigo, ""),
+                "texto": str(f["frase"] or ""),
+            }
+            for f in filas
+            for codigo in (str(f["codigo"]),)
+        ],
+        columns=["codigo", "unidad", "titulo", "quien", "fecha", "texto"],
+    )
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  Corpus citado
+# ══════════════════════════════════════════════════════════════════════════════
+
+
+def get_satelites(db_path: Path, original: Path) -> list[dict[str, Any]]:
+    """Corpus citados que reunió `emoparse cite-corpus` para esta corrida.
+
+    `ruta` es nula si el archivo ya no está. Si la carpeta se movió, lo busca al
+    lado de la corrida `original`.
+    """
+    with _ro_connect(db_path) as conn:
+        filas = _tabla(conn, "SELECT * FROM satelites ORDER BY created_at")
+    for fila in filas:
+        registrada = Path(fila["satellite_path"])
+        opciones = (registrada, original.parent / registrada.name)
+        fila["ruta"] = next((r for r in opciones if r.is_file()), None)
+    return filas
+
+
+def posts_en_jsonl(db_path: Path) -> str:
+    """Los posts de una corrida en el formato de entrada de `emoparse run`."""
+    campos = (
+        *("plataforma", "autor_handle", "texto", "fecha", "lang", "tipo", "conversacion_id"),
+        *("en_respuesta_a", "cita_a", "reposteo_a", "url"),
+    )
+    with _ro_connect(db_path) as conn:
+        posts = _tabla(conn, "SELECT * FROM posts ORDER BY post_id")
+        adjuntos = _tabla(conn, "SELECT post_id, tipo, url, alt_text FROM media ORDER BY id")
+    por_post: dict[str, list[dict[str, Any]]] = {}
+    for adjunto in adjuntos:
+        por_post.setdefault(adjunto.pop("post_id"), []).append(adjunto)
+    return "".join(
+        json.dumps(
+            {
+                "id": p["post_id"],
+                **{c: p.get(c) for c in campos},
+                "metricas": _parse_json(p.get("metricas")) or {},
+                "raw": _parse_json(p.get("raw")),
+                "media": por_post.get(p["post_id"], []),
+            },
+            ensure_ascii=False,
+        )
+        + "\n"
+        for p in posts
+    )
+
+
+def get_vinculos_de_satelite(db_path: Path) -> list[dict[str, Any]]:
+    """Vínculos tipados que guarda un corpus citado con su corpus de origen."""
+    with _ro_connect(db_path) as conn:
+        return _tabla(
+            conn, "SELECT * FROM corpus_vinculos ORDER BY origin_post_id, generation, position"
+        )
 
 
 def get_hilos(db_path: Path, min_posts: int = 2) -> pd.DataFrame:
@@ -1938,48 +2323,74 @@ def _post_record(row: sqlite3.Row, forias: dict[str, str]) -> dict[str, Any]:
     return rec
 
 
-def get_tecno_resumen(db_path: Path) -> pd.DataFrame:
-    """Conteo de tecno-entidades por tipo y valor normalizado."""
-    with _ro_connect(db_path) as conn:
-        try:
-            rows = conn.execute(
-                "SELECT tipo, valor_norm, COUNT(*) AS n, "
-                "COUNT(DISTINCT codigo) AS n_posts "
-                "FROM tecno_entidades GROUP BY tipo, valor_norm "
-                "ORDER BY tipo, n DESC"
-            ).fetchall()
-        except sqlite3.OperationalError:
-            return pd.DataFrame()
-    return pd.DataFrame([dict(r) for r in rows])
+def get_marcas(db_path: Path) -> pd.DataFrame:
+    """Marcas del dispositivo: una fila por aparición, con su uso en ese post.
 
-
-def get_emojis_con_afecto(db_path: Path) -> pd.DataFrame:
-    """Usos de emoji con su afecto resuelto (léxico o LLM).
-
-    Devuelve una fila por ocurrencia, pero con el bloque de repetición
-    desplegado: `primario` marca la que representa a su racha (🤣🤣🤣 es un
-    gesto, no tres) y `repeticiones`/`intensidad` la caracterizan. Las
-    lecturas que cuentan gestos filtran por `primario`; las que cuentan
-    pulsaciones, no.
+    En los emojis `uso` es la emoción que aportan, y una racha (🤣🤣🤣) cuenta una
+    vez. `inicio` y `fin` ubican la marca en el texto de la unidad.
     """
     with _ro_connect(db_path) as conn:
-        try:
-            rows = conn.execute(
-                "SELECT codigo, unit_idx, valor, extra FROM tecno_entidades WHERE tipo = 'emoji'"
-            ).fetchall()
-        except sqlite3.OperationalError:
-            return pd.DataFrame()
-    return pd.DataFrame(
-        [
-            {
-                "codigo": row["codigo"],
-                "unit_idx": row["unit_idx"],
-                "emoji": row["valor"],
-                **_afecto_record(_parse_json(row["extra"])),
+        filas = _tabla(
+            conn,
+            "SELECT t.codigo, t.unit_idx, t.tipo, t.valor, t.valor_norm, t.inicio, t.fin, "
+            "t.extra, f.frase AS texto, p.autor_handle AS quien, p.fecha FROM tecno_entidades t "
+            "LEFT JOIN frases f ON f.codigo = t.codigo AND f.unit_idx = t.unit_idx "
+            "LEFT JOIN posts p ON p.post_id = t.codigo "
+            "ORDER BY t.codigo, t.unit_idx, t.inicio",
+        )
+    salida = []
+    for fila in filas:
+        extra = _parse_json(fila.pop("extra")) or {}
+        extra = extra if isinstance(extra, dict) else {}
+        tipo = fila["tipo"]
+        analisis: dict[str, Any] = {}
+        if tipo == "emoji":
+            afecto = _afecto_record(extra)
+            if not afecto["primario"]:
+                continue
+            analisis = afecto | {"uso": afecto["candidato"]}
+            if afecto["fin_racha"] is not None and afecto["inicio_racha"] is not None:
+                fila |= {"inicio": afecto["inicio_racha"], "fin": afecto["fin_racha"]}
+        elif tipo == "hashtag":
+            analisis = extra.get("funcion") if isinstance(extra.get("funcion"), dict) else {}
+            analisis = analisis | {
+                "uso": analisis.get("funcion"),
+                "foria": analisis.get("foria_entorno"),
             }
-            for row in rows
-        ]
+        elif isinstance(extra.get("uso"), dict):
+            analisis = extra["uso"]
+        salida.append(
+            fila
+            | {
+                "visible": _marca_visible(fila, extra, analisis.get("uso")),
+                "uso": analisis.get("uso") or None,
+                "foria": analisis.get("foria") or None,
+                "acoplamiento": analisis.get("acoplamiento") or "",
+                "justificacion": analisis.get("justificacion") or "",
+            }
+        )
+    return pd.DataFrame(
+        salida,
+        columns=[
+            *("codigo", "unit_idx", "tipo", "valor", "valor_norm", "inicio", "fin", "texto"),
+            *("quien", "fecha", "visible", "uso", "foria", "acoplamiento", "justificacion"),
+        ],
     )
+
+
+def _marca_visible(fila: dict[str, Any], extra: dict[str, Any], uso: object) -> str:
+    """Nombre que agrupa las apariciones de una misma marca."""
+    tipo, valor = fila["tipo"], str(fila["valor_norm"] or "")
+    if tipo in ("hashtag", "mencion"):
+        return {"hashtag": "#", "mencion": "@"}[tipo] + valor
+    if tipo == "emoji":
+        return str(fila["valor"])
+    if tipo == "tecnografismo" and extra.get("subtipo") == "mayusculas":
+        if extra.get("alcance") == "frase":
+            return "frase en mayúsculas"
+        if uso == "enfasis":
+            return "palabra en mayúsculas, por énfasis"
+    return valor.replace("_", " ")
 
 
 def _afecto_record(extra: Any) -> dict[str, Any]:
@@ -2004,51 +2415,6 @@ def _afecto_record(extra: Any) -> dict[str, Any]:
         "inicio_racha": rep.get("inicio"),
         "fin_racha": rep.get("fin"),
     }
-
-
-def get_hashtags_analizados(db_path: Path) -> pd.DataFrame:
-    """Hashtags con caracterización semiótica (y los pendientes, con n_usos).
-
-    `funcion`/`foria_entorno` son las dominantes derivadas por agregación de
-    los usos; `distribucion` formatea la distribución completa de funciones
-    del `analisis_payload` ('' si el hashtag aún no fue analizado).
-    """
-    with _ro_connect(db_path) as conn:
-        try:
-            rows = conn.execute(
-                "SELECT valor_norm, n_usos, funcion, acoplamiento, "
-                "foria_entorno, justificacion, analisis_payload, "
-                "analisis_error FROM hashtags ORDER BY n_usos DESC"
-            ).fetchall()
-        except sqlite3.OperationalError:
-            return pd.DataFrame()
-    records = []
-    for r in rows:
-        rec = {k: r[k] for k in r.keys() if k != "analisis_payload"}
-        payload = _parse_json(r["analisis_payload"]) or {}
-        funciones = payload.get("funciones") if isinstance(payload, dict) else None
-        rec["distribucion"] = (
-            ", ".join(
-                f"{f} ({n})" for f, n in sorted(funciones.items(), key=lambda kv: -int(kv[1]))
-            )
-            if isinstance(funciones, dict) and funciones
-            else ""
-        )
-        records.append(rec)
-    return pd.DataFrame(records)
-
-
-def get_posts_con_hashtag(db_path: Path, valor_norm: str) -> pd.DataFrame:
-    """Posts que usan un hashtag (drill-down de la tab Hashtags)."""
-    with _ro_connect(db_path) as conn:
-        rows = conn.execute(
-            "SELECT DISTINCT p.post_id, p.autor_handle, p.texto, p.fecha "
-            "FROM tecno_entidades t JOIN posts p ON p.post_id = t.codigo "
-            "WHERE t.tipo = 'hashtag' AND t.valor_norm = ? "
-            "ORDER BY p.fecha",
-            (valor_norm,),
-        ).fetchall()
-    return pd.DataFrame([dict(r) for r in rows])
 
 
 def codigo_labels(db_path: Path) -> dict[str, str]:
@@ -2100,120 +2466,6 @@ def get_post_hashtags(db_path: Path) -> pd.DataFrame:
         except sqlite3.OperationalError:
             return pd.DataFrame()
     return pd.DataFrame([dict(r) for r in rows])
-
-
-def get_usos_hashtag(db_path: Path, valor_norm: str) -> pd.DataFrame:
-    """Usos de un hashtag con su análisis por post (drill-down de la tab).
-
-    Una fila por uso, con el post y, si la stage `hashtag_semiotics` corrió,
-    la función, el acoplamiento y la foria de ese uso concreto.
-    """
-    with _ro_connect(db_path) as conn:
-        try:
-            rows = conn.execute(
-                "SELECT t.codigo, t.extra, p.autor_handle, p.fecha, p.texto "
-                "FROM tecno_entidades t "
-                "LEFT JOIN posts p ON p.post_id = t.codigo "
-                "WHERE t.tipo = 'hashtag' AND t.valor_norm = ? "
-                "ORDER BY p.fecha, t.codigo",
-                (valor_norm,),
-            ).fetchall()
-        except sqlite3.OperationalError:
-            return pd.DataFrame()
-    records = []
-    for r in rows:
-        extra = _parse_json(r["extra"]) or {}
-        funcion = extra.get("funcion") if isinstance(extra, dict) else None
-        funcion = funcion if isinstance(funcion, dict) else {}
-        records.append(
-            {
-                "codigo": r["codigo"],
-                "autor_handle": r["autor_handle"],
-                "fecha": r["fecha"],
-                "texto": r["texto"],
-                "funcion": funcion.get("funcion"),
-                "acoplamiento": funcion.get("acoplamiento"),
-                "foria_entorno": funcion.get("foria_entorno"),
-                "justificacion": funcion.get("justificacion"),
-            }
-        )
-    return pd.DataFrame(records)
-
-
-def get_tecno_usos(db_path: Path) -> pd.DataFrame:
-    """Menciones, tecnografismos y URLs con su uso pragmático resuelto.
-
-    Una fila por entidad, con el atributo determinista de cada tipo (posición
-    de la mención, subtipo del tecnografismo, dominio de la URL) y, si la
-    stage `tecno_usage` corrió, el uso en contexto y su justificación.
-    """
-    with _ro_connect(db_path) as conn:
-        try:
-            rows = conn.execute(
-                "SELECT t.codigo, t.unit_idx, t.tipo, t.valor, t.valor_norm, "
-                "t.extra, f.frase FROM tecno_entidades t "
-                "LEFT JOIN frases f "
-                "ON f.codigo = t.codigo AND f.unit_idx = t.unit_idx "
-                "WHERE t.tipo IN ('mencion', 'tecnografismo', 'url') "
-                "ORDER BY t.codigo, t.unit_idx, t.inicio"
-            ).fetchall()
-        except sqlite3.OperationalError:
-            return pd.DataFrame()
-    records = []
-    for r in rows:
-        extra = _parse_json(r["extra"]) or {}
-        extra = extra if isinstance(extra, dict) else {}
-        uso = extra.get("uso")
-        uso = uso if isinstance(uso, dict) else {}
-        records.append(
-            {
-                "codigo": r["codigo"],
-                "unit_idx": r["unit_idx"],
-                "tipo": r["tipo"],
-                "valor": r["valor"],
-                "valor_norm": r["valor_norm"],
-                # El dominio ya vive en valor_norm: es el atributo determinista
-                # de la URL, equivalente a la posición o el subtipo de las otras.
-                "atributo": (
-                    r["valor_norm"]
-                    if r["tipo"] == "url"
-                    else extra.get("posicion") or extra.get("subtipo") or ""
-                ),
-                "alcance": extra.get("alcance") or "",
-                "uso": uso.get("uso"),
-                "uso_justificacion": uso.get("justificacion"),
-                "frase": r["frase"],
-            }
-        )
-    return pd.DataFrame(records)
-
-
-def get_frases_con_emoji(db_path: Path, emoji: str) -> pd.DataFrame:
-    """Frases donde aparece un emoji, con su afecto resuelto por racha."""
-    with _ro_connect(db_path) as conn:
-        try:
-            rows = conn.execute(
-                "SELECT t.codigo, t.unit_idx, t.extra, f.frase "
-                "FROM tecno_entidades t "
-                "LEFT JOIN frases f "
-                "ON f.codigo = t.codigo AND f.unit_idx = t.unit_idx "
-                "WHERE t.tipo = 'emoji' AND t.valor = ? "
-                "ORDER BY t.codigo, t.unit_idx",
-                (emoji,),
-            ).fetchall()
-        except sqlite3.OperationalError:
-            return pd.DataFrame()
-    return pd.DataFrame(
-        [
-            {
-                "codigo": r["codigo"],
-                "unit_idx": r["unit_idx"],
-                "frase": r["frase"],
-                **_afecto_record(_parse_json(r["extra"])),
-            }
-            for r in rows
-        ]
-    )
 
 
 def get_tecno_of_unit(db_path: Path, codigo: str, unit_idx: int) -> list[dict[str, Any]]:
@@ -2335,16 +2587,6 @@ def get_red_aristas(db_path: Path, grafo: str) -> pd.DataFrame:
         except sqlite3.OperationalError:
             return pd.DataFrame()
     return pd.DataFrame([dict(r) for r in rows])
-
-
-def list_red_grafos(db_path: Path) -> list[str]:
-    """Grafos con aristas persistidas (vacío si `emoparse network` no corrió)."""
-    with _ro_connect(db_path) as conn:
-        try:
-            rows = conn.execute("SELECT DISTINCT grafo FROM aristas ORDER BY grafo").fetchall()
-        except sqlite3.OperationalError:
-            return []
-    return [str(r["grafo"]) for r in rows]
 
 
 def get_media_of_post(db_path: Path, post_id: str) -> list[dict[str, Any]]:

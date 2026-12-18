@@ -63,7 +63,7 @@ def test_ci_test_job_installs_ui_for_full_collection() -> None:
         if isinstance(step, dict)
         and step.get("name") == "Instalar proyecto y dependencias de pruebas"
     )
-    assert install["run"] == 'python -m pip install -e ".[dev,scraping,ui]"'
+    assert install["run"] == 'python -m pip install -e ".[dev,scraping,ui,informes,network]"'
 
     project = _pyproject()["project"]
     assert isinstance(project, dict)

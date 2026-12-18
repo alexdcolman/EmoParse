@@ -1,0 +1,7 @@
+# Aspecto del tablero. Espeja los colores de emoparse.viz.theme.
+[theme]
+base = "light"
+primaryColor = "#2e4551"
+backgroundColor = "#fcfcfa"
+secondaryBackgroundColor = "#f4f4f0"
+textColor = "#191a18"

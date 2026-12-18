@@ -58,6 +58,11 @@ class StageDAG:
             raise KeyError(f"Stage desconocida: {name}")
         return self._nodes[name].deps
 
+    def todas_de(self, name: str) -> tuple[str, ...]:
+        """Etapas cuyo resultado puede usar una stage: duras y blandas, sin transitivas."""
+        nodo = self._nodes[name]
+        return (*nodo.deps, *nodo.soft_deps)
+
     def transitive_deps(self, name: str) -> set[str]:
         """Dependencias duras transitivas de una stage.
 
@@ -182,5 +187,8 @@ EMOPARSE_DAG = StageDAG(
         # porque corrige igual sin ella.
         StageNode("judge", deps=("characterizer",), soft_deps=("reframing",)),
         StageNode("semas", deps=("explode_emotions",)),
+        # Módulo de valoraciones: sólo necesita los textos. Va última porque abre
+        # su propio servidor, con la memoria de video ya liberada.
+        StageNode("valoraciones", deps=()),
     ]
 )

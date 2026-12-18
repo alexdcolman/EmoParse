@@ -132,7 +132,7 @@ Estas operaciones están separadas porque resuelven preguntas diferentes.
 ### Detección
 
 `emotions` identifica una expresión emocional con vocabulario abierto y conserva la etiqueta
-producida, el experienciador, la fuente, el modo de existencia y la evidencia textual. La segunda
+producida, el experienciador, la fuente, el estatuto de realización y la evidencia textual. La segunda
 lectura opcional puede revisar una unidad con el contexto previo del mismo texto.
 
 ### Materialización
@@ -189,7 +189,11 @@ Cada corrida usa una SQLite independiente. Las tablas centrales conservan:
 - incidencias de validación;
 - veredictos del juez;
 - métricas por etapa;
-- tablas específicas de posts, redes y elementos tecnodiscursivos cuando corresponden.
+- tablas específicas de posts, redes y elementos tecnodiscursivos cuando corresponden;
+- `valoraciones`, `valoracion_unidades` y `valoracion_revisiones`: posiciones propuestas, estado de
+  cada unidad y decisiones humanas, por separado;
+- `recursos` y `stage_recursos`: el texto exacto de los prompts, heurísticas y ontologías que usó cada
+  etapa.
 
 Los payloads flexibles se guardan como JSON dentro de columnas de texto. Los campos que necesitan
 consultas frecuentes o integridad relacional tienen tablas propias.
@@ -224,7 +228,7 @@ y, de forma optativa, la revisión de un segundo modelo.
 El circuito humano permite:
 
 1. crear una muestra ciega reproducible;
-2. anotar presencia, tipo, experienciador, fuente, modo de existencia y foria;
+2. anotar presencia, tipo, experienciador, fuente, estatuto de realización y foria;
 3. congelar la planilla como golden set versionado;
 4. repetir una submuestra para medir consistencia intraanotador;
 5. comparar uno o varios runs y separar el reporte por género.
@@ -233,7 +237,7 @@ Un golden set no reemplaza la lectura cualitativa. Funciona como alarma de regre
 cambio estructural alteró la salida respecto de una anotación fijada.
 
 La comparación de modelos mantiene el corpus constante y crea una SQLite independiente por
-configuración. Las métricas contra el golden pueden persistirse en el propio run; el dashboard
+configuración. Las métricas contra el golden pueden persistirse en el propio run; el tablero
 muestra el routing observado, advierte mezclas de modelos y compara acuerdo y referencias sin
 reescribir las salidas analíticas.
 
@@ -249,8 +253,7 @@ Las extensiones principales tienen fronteras distintas:
 - un **validador** comprueba una regla de dominio;
 - una **vista** presenta datos ya definidos por las capas anteriores.
 
-La guía `docs/puntos_de_extension.md` muestra los contratos concretos. El mapa detallado de rutas se
-mantiene en `.dev/referencia/directorios.md` para el desarrollo local.
+La guía `docs/puntos_de_extension.md` muestra los contratos concretos.
 
 ## 13. Principios de diseño
 
@@ -368,6 +371,17 @@ cambio de prompt invalida las llamadas que dependían de él y deja disponibles 
 
 La misma telemetría de uso permite fijar un presupuesto acumulado de tokens a una corrida. El presupuesto no duplica contadores en otra tabla: se reconstruye desde las métricas persistidas y considera consumo nuevo únicamente cuando hubo una llamada real al backend.
 
+### Versiones guardadas y corridas rehechas
+
+Una versión es una carpeta de `versiones/` que contiene sólo los textos modificados: plantillas,
+heurísticas u ontologías. `core/versiones.py` la activa como una capa sobre los originales mientras
+dura la ejecución, y deja una marca en los números de versión para que el cache no mezcle respuestas.
+
+`emoparse rehacer` copia los textos elegidos a una corrida nueva, borra lo que dejó una etapa y las que
+dependen de ella, y la vuelve a ejecutar con el modelo y la configuración de la corrida original. La
+tabla `rehecha` guarda la procedencia. `analysis/cambios.py` compara las dos corridas por unidad, sin
+escribir en ninguna.
+
 ## 19. Perfiles de contenedor
 
 El repositorio define dos perfiles de construcción local. `docker/Dockerfile.cpu` instala la interfaz y el cliente compatible con OpenAI sobre Python 3.12; `docker/Dockerfile.cuda` compila `llama-cpp-python` con `GGML_CUDA=on` en una etapa de desarrollo CUDA y copia el entorno resultante a una imagen de ejecución. Los perfiles se construyen desde la misma fuente y no alteran el contrato del pipeline.
@@ -375,3 +389,42 @@ El repositorio define dos perfiles de construcción local. `docker/Dockerfile.cp
 Los modelos, corpus, configuraciones y bases no forman parte de las imágenes. El esquema de montaje separa `/models` y `/data` como entradas externas, `/config` para configuración y `/runs` como salida escribible. El script `scripts/container_smoke.py` construye cada perfil y comprueba, sin cargar un modelo real, la superficie del CLI, imports, el arranque del tablero, los bind mounts y escritura/lectura SQLite. En el perfil CUDA, el propio build exige que `llama-cpp-python` haya producido la biblioteca del backend CUDA. Esa verificación inspecciona el artefacto instalado sin importar `llama_cpp`, porque `libcuda.so.1` pertenece al driver del host y se inyecta al ejecutar el contenedor con NVIDIA Container Toolkit y `--gpus all`.
 
 Estas imágenes son perfiles reproducibles de construcción desde fuente y no etiquetas oficiales de release.
+
+## 20. Posicionamientos
+
+El paquete `emoparse.valoracion` es autónomo: no comparte prompts, cache, configuración ni backend con
+las demás etapas. Necesita `llama-server` porque cada consulta lleva una gramática GBNF construida con
+el texto de la unidad. Las citas sólo pueden ser fragmentos literales, y las referencias a voces y
+candidatos se eligen por identificador.
+
+El recorrido de una unidad es fijo:
+
+1. nota breve de contexto;
+2. ventanas de tres oraciones y detección de voces;
+3. dos detecciones independientes de actos de valoración: lectura libre, y selección entre candidatos
+   del análisis sintáctico;
+4. cruce de ambas; lo que encontró una sola se vuelve a ubicar en el texto antes de aceptarse;
+5. objeto, orientación y justificación de cada acto, y agrupación de repeticiones.
+
+El análisis sintáctico usa spaCy en CPU, en un entorno virtual aparte, para no agregar dependencias. El
+contexto es de 4.096 tokens con un margen de 256: antes de cada llamada se comprueba que la respuesta
+completa quepa, y una unidad que no entra queda como `no_analizada` con el motivo.
+
+Se usa de dos maneras, con el mismo resultado: `python -m emoparse.valoracion`, que escribe archivos, y
+`emoparse valorar` o la etapa `valoraciones`, que además los copia a la SQLite de la corrida. En el DAG
+corre última y sin dependencias. El módulo se documenta en `src/emoparse/valoracion/README.md`.
+
+## 21. Tablero e informes
+
+`app/paginas.py` es la única lista de páginas. Cada una declara su sección, la función que la dibuja, el
+material que necesita, si respeta el recorte y las etapas de las que salen sus datos. De ahí se derivan
+la navegación, la portada y el botón «De dónde sale».
+
+Un recorte se resuelve como una copia reducida de la SQLite en el cache del usuario. Las páginas de
+lectura reciben esa copia y las de revisión, la base completa. Ninguna página necesita saber que hay un
+recorte activo.
+
+Los informes separan tres capas. `analysis/hechos.py` calcula los datos con los textos que los
+sostienen. `knowledge/informes.json` contiene las oraciones, sus condiciones y las explicaciones de los
+gráficos. `analysis/informes.py` elige y completa las que corresponden. No interviene ningún modelo. La
+lectura con un modelo externo es una función aparte, apagada, que recibe el informe ya escrito.

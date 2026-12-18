@@ -13,12 +13,16 @@
 from __future__ import annotations
 
 import html
+import textwrap
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
 from emoparse.app import data
+from emoparse.app.components import _posts
+from emoparse.app.components._emofilter import filtro_plegado
+from emoparse.app.etiquetas import AFECTO_CITADO, REENCUADRE
 from emoparse.viz import foria as foria_viz
 
 #: Tamaño de página de la vista de citas (el corpus entero no se pinta).
@@ -29,59 +33,15 @@ _PAGINA = 25
 _SANGRIA_PX = 22
 _NIVEL_MAX = 8
 
-#: Etiquetas visibles de la operación de reframing.
-_OPERACIONES: dict[str, str] = {
-    "adhesion": "adhesión",
-    "ironia_distancia": "ironía / distancia",
-    "denuncia": "denuncia",
-    "neutra_informativa": "difusión neutra",
-    "ambigua": "ambigua",
-}
-
-#: Qué hace el citador con el afecto de lo que cita. `ninguna` es el valor
-#: del vocabulario anterior: se traduce para que los runs viejos se lean.
-_EMOCIONES_CITADAS: dict[str, str] = {
-    "asumidas": "afecto citado: asumido",
-    "semiotizadas": "afecto citado: semiotizado",
-    "no_retomadas": "afecto citado: no retomado",
-    "ninguna": "afecto citado: no retomado",
-}
-
 #: Sobre qué se clasificó cada cita. Lo calcula la stage, no el modelo.
 _EVIDENCIA: dict[str, str] = {
-    "en_corpus": "citado en el corpus",
-    "embebida": "citado por copia embebida",
-    "ausente": "citado no disponible",
+    "en_corpus": "el post citado, en el corpus",
+    "embebida": "la copia que trae la cita",
+    "ausente": "sólo el comentario",
 }
 
-#: Tipos de post ofrecidos como filtro, en orden de lectura.
-_TIPOS = ("original", "respuesta", "cita", "repost")
-
-
-def render(db_path: Path) -> None:
-    """Renderiza la tab de hilos y citas."""
-    st.markdown("#### 🧵 Hilos y citas")
-    st.caption(
-        "La barra de color a la izquierda de cada post es su **foria "
-        "dominante** (la misma paleta de la leyenda, abajo a la izquierda). "
-        "Los posts que citan o repostean llevan además el chip de la "
-        "operación de redocumentación clasificada por la stage `reframing`. "
-        "Un citado marcado *fuera del corpus* se muestra desde el payload "
-        "del citador: se lee, pero no fue analizado."
-    )
-
-    vista = st.radio(
-        "Vista",
-        ["Hilo conversacional", "Citas y reposts"],
-        horizontal=True,
-        key="hilos_vista",
-        label_visibility="collapsed",
-    )
-    st.markdown("<hr class='ep-divider'>", unsafe_allow_html=True)
-    if vista == "Hilo conversacional":
-        _render_hilos(db_path)
-    else:
-        _render_citas(db_path)
+#: Nombre visible del tipo de post.
+_TIPOS = {"original": "original", "reply": "respuesta", "quote": "cita", "repost": "reposteo"}
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -89,27 +49,23 @@ def render(db_path: Path) -> None:
 # ══════════════════════════════════════════════════════════════════════════════
 
 
-def _render_hilos(db_path: Path) -> None:
+def render(db_path: Path) -> None:
     """Árbol de una conversación, ordenado por descendencia."""
     col_inc, col_sel = st.columns([1, 3])
     with col_inc:
         incluir_solos = st.toggle(
-            "Incluir conversaciones de un post",
+            "Incluir posts sin respuestas",
             value=False,
             key="hilos_solos",
-            help=("Una cita o un repost no abren conversación: quedan como hilo de un solo post."),
+            help="Una cita o un reposteo no abren conversación: quedan como hilo de un solo post.",
         )
     df_hilos = data.get_hilos(db_path, min_posts=1 if incluir_solos else 2)
     if df_hilos.empty:
         st.info("El corpus no tiene conversaciones registradas.")
         return
 
-    opciones = {
-        f"{h['conversacion_id']}  ({h['n_posts']} posts, prof. {h['profundidad_max']})": h[
-            "conversacion_id"
-        ]
-        for _, h in df_hilos.iterrows()
-    }
+    primeros = data.get_posts_con_foria(db_path)
+    opciones = {_titulo_de_hilo(h, primeros): h["conversacion_id"] for _, h in df_hilos.iterrows()}
     with col_sel:
         etiqueta = st.selectbox("Conversación", list(opciones), key="hilos_conv")
     conversacion_id = opciones[etiqueta]
@@ -119,13 +75,17 @@ def _render_hilos(db_path: Path) -> None:
         st.warning("Sin posts capturados para esa conversación.")
         return
 
-    df_posts = _panel_filtros(df_posts, key="hilos")
-    if df_posts.empty:
-        st.info("Ningún post del hilo pasa los filtros.")
-        return
-
+    emociones, filtradas = filtro_plegado(
+        db_path,
+        key="hilos",
+        ayuda="Los posts sin esas emociones se ven más claros, para no cortar la conversación.",
+    )
+    cumplen = set(emociones["codigo"]) if filtradas else None
     citados, emociones = _citados_de(db_path, df_posts)
-    st.caption(f"{len(df_posts)} post(s) en la vista.")
+    cuantos = f"Posts: {len(df_posts)}."
+    if cumplen is not None:
+        cuantos += f" Cumplen los filtros: {df_posts['post_id'].isin(cumplen).sum()}."
+    st.caption(cuantos)
     for post, nivel in _orden_arbol(df_posts):
         _render_post(
             db_path,
@@ -133,166 +93,131 @@ def _render_hilos(db_path: Path) -> None:
             nivel=nivel,
             citados=citados,
             emociones=emociones,
+            aparte=cumplen is not None and str(post["post_id"]) not in cumplen,
         )
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-#  Vista de citas y reposts
+#  Citas y reposteos
 # ══════════════════════════════════════════════════════════════════════════════
 
 
-def _render_citas(db_path: Path) -> None:
-    """Posts que citan o repostean del corpus entero, con su reframing."""
+def render_citas(db_path: Path) -> None:
+    """Posts que citan o repostean, con qué hacen con lo citado."""
     df = data.get_posts_citadores(db_path)
     if df.empty:
-        st.info("El corpus no contiene citas ni reposts.")
+        st.info("Ningún post de estos textos cita o repostea a otro.")
         return
-
-    df["operacion"] = df["reframing"].map(
-        lambda r: str(r.get("operacion")) if isinstance(r, dict) else None
+    emociones, filtradas = filtro_plegado(
+        db_path, key="citas", ayuda="Deja las citas hechas con alguna de esas emociones."
     )
-    df["evidencia"] = df["reframing"].map(
-        lambda r: str(r.get("evidencia_citada") or "") if isinstance(r, dict) else ""
-    )
-    _resumen_operaciones(df)
-
-    col_op, col_ev, col_est = st.columns([2, 1.4, 1])
-    with col_op:
-        presentes = [o for o in _OPERACIONES if o in set(df["operacion"])]
-        sel_op = st.multiselect(
-            "Operación de redocumentación",
-            presentes,
-            format_func=lambda o: _OPERACIONES.get(o, o),
-            key="citas_op",
-        )
-    with col_ev:
-        # La calidad de la evidencia es una variable del análisis, no una
-        # nota al pie: una cita clasificada sobre copia embebida no es lo
-        # mismo que una clasificada sobre un post analizado.
-        evidencias = [e for e in _EVIDENCIA if e in set(df["evidencia"])]
-        sel_ev = st.multiselect(
-            "Evidencia del citado",
-            evidencias,
-            format_func=lambda e: _EVIDENCIA.get(e, e),
-            key="citas_evidencia",
-        )
-    with col_est:
-        estado = st.selectbox(
-            "Estado del reframing",
-            ["Todos", "Clasificados", "Sin clasificar", "Con error"],
-            key="citas_estado",
-        )
-
-    if sel_op:
-        df = df[df["operacion"].isin(sel_op)]
-    if sel_ev:
-        df = df[df["evidencia"].isin(sel_ev)]
-    # `reframing_error` puede faltar en runs anteriores a la migración.
-    errores = (
-        df["reframing_error"].notna()
-        if "reframing_error" in df.columns
-        else pd.Series(False, index=df.index)
-    )
-    if estado == "Clasificados":
-        df = df[df["operacion"].notna()]
-    elif estado == "Sin clasificar":
-        df = df[df["operacion"].isna() & ~errores]
-    elif estado == "Con error":
-        df = df[errores]
-
-    df = _panel_filtros(df, key="citas")
-    if df.empty:
-        st.info("Ninguna cita pasa los filtros.")
-        return
-
-    total = len(df)
-    paginas = (total - 1) // _PAGINA + 1
-    pagina = 1
-    if paginas > 1:
-        pagina = st.number_input(
-            f"Página (de {paginas})",
-            min_value=1,
-            max_value=paginas,
-            value=1,
-            step=1,
-            key="citas_pagina",
-        )
-    inicio = (int(pagina) - 1) * _PAGINA
-    sub = df.iloc[inicio : inicio + _PAGINA]
-    st.caption(f"{total} cita(s) o repost(s); mostrando {len(sub)}.")
-
-    citados, emociones = _citados_de(db_path, sub)
-    for _, post in sub.iterrows():
-        _render_post(
-            db_path,
-            post,
-            nivel=0,
-            citados=citados,
-            emociones=emociones,
-        )
-
-
-def _resumen_operaciones(df: pd.DataFrame) -> None:
-    """Distribución de operaciones del corpus, como chips coloreados."""
-    conteo = df["operacion"].value_counts()
-    sin_clasificar = int(df["operacion"].isna().sum())
-    chips = [
-        f"<span class='ep-op ep-op-{op}'>{_OPERACIONES.get(op, op)} · {int(conteo[op])}</span>"
-        for op in _OPERACIONES
-        if op in conteo
-    ]
-    if sin_clasificar:
-        chips.append(f"<span class='badge badge-dim'>sin clasificar · {sin_clasificar}</span>")
-    st.markdown(
-        "<div style='display:flex;gap:0.4rem;flex-wrap:wrap;"
-        f"margin-bottom:0.6rem;'>{''.join(chips)}</div>",
-        unsafe_allow_html=True,
-    )
-    if "evidencia" in df.columns:
-        conteo_ev = df["evidencia"].value_counts()
-        partes = [
-            f"{_EVIDENCIA.get(e, e)}: {int(conteo_ev[e])}" for e in _EVIDENCIA if e in conteo_ev
+    if filtradas:
+        df = df[df["post_id"].isin(set(emociones["codigo"]))]
+    for columna, campo in (
+        ("operacion", "operacion"),
+        ("afecto", "emociones_citadas"),
+        ("evidencia", "evidencia_citada"),
+    ):
+        df[columna] = [
+            str(r.get(campo) or "") if isinstance(r, dict) else "" for r in df["reframing"]
         ]
-        if partes:
-            st.caption("Evidencia sobre la que se clasificó · " + " · ".join(partes))
+    # `ninguna` es el valor de corridas viejas.
+    df["afecto"] = df["afecto"].replace("ninguna", "no_retomadas")
+    errores = df.get("reframing_error", pd.Series(None, index=df.index)).notna()
+    df["estado"] = [
+        "Con reencuadre" if o else "Con error" if e else "Sin analizar"
+        for o, e in zip(df["operacion"], errores, strict=True)
+    ]
+    _definir(df)
+
+    st.markdown("### Leer las citas")
+    elegidos = {}
+    lugares = st.columns(4)
+    for lugar, (columna, titulo, valores) in zip(
+        lugares,
+        (
+            ("operacion", "Qué hace", {o: e.nombre for o, e in REENCUADRE.items()}),
+            (
+                "afecto",
+                "Con las emociones citadas",
+                {o: e.nombre for o, e in AFECTO_CITADO.items()},
+            ),
+            ("evidencia", "Se decidió con", _EVIDENCIA),
+            ("estado", "Estado", {}),
+        ),
+        strict=True,
+    ):
+        presentes = [v for v in dict.fromkeys([*valores, *df[columna]]) if v in set(df[columna])]
+        elegidos[columna] = lugar.multiselect(
+            titulo,
+            [v for v in presentes if v],
+            format_func=lambda v, nombres=valores: nombres.get(v, v),
+            placeholder="Todo",
+            key=f"citas_{columna}",
+        )
+    for columna, valores in elegidos.items():
+        if valores:
+            df = df[df[columna].isin(valores)]
+    if df.empty:
+        st.info("Ninguna cita cumple los filtros.")
+        return
+    cuantas, derecha = st.columns([4, 1.3], vertical_alignment="bottom")
+    cuantas.caption(f"Citas y reposteos: {len(df)}.")
+    with derecha:
+        _posts.exportar(_para_exportar(df), "citas.csv", "citas_exportar", ancho="stretch")
+    vista = df.iloc[_posts.pagina(len(df), "citas_pagina", _PAGINA)]
+    citados, citadas = _citados_de(db_path, vista)
+    for _, post in vista.iterrows():
+        _render_post(db_path, post, nivel=0, citados=citados, emociones=citadas)
+
+
+def _definir(df: pd.DataFrame) -> None:
+    """Qué quiere decir cada etiqueta y cuántas citas la tienen."""
+    clasificadas = df[df["operacion"] != ""]
+    if clasificadas.empty:
+        st.info("Falta analizar las citas: se hace con la etapa `reframing`.")
+        return
+    st.markdown("### Qué hacen con lo que citan")
+    st.caption(
+        f"Analizadas: {len(clasificadas)} de {len(df)}. Los reposteos sin comentario no se "
+        "analizan. Los ejemplos son inventados."
+    )
+    _posts.definiciones(REENCUADRE, clasificadas["operacion"].value_counts().to_dict())
+    afectos = clasificadas[clasificadas["afecto"] != ""]["afecto"].value_counts().to_dict()
+    if afectos:
+        st.markdown("### Qué hacen con las emociones de lo citado")
+        _posts.definiciones(AFECTO_CITADO, afectos)
+
+
+def _para_exportar(df: pd.DataFrame) -> pd.DataFrame:
+    columnas = {
+        "post_id": "post",
+        "autor_handle": "cuenta",
+        "fecha": "fecha",
+        "texto": "texto",
+        "citado_autor": "cuenta_citada",
+        "citado_texto": "texto_citado",
+        "operacion": "reencuadre",
+        "afecto": "emociones_citadas",
+        "evidencia": "evidencia",
+        "estado": "estado",
+    }
+    return df[[c for c in columnas if c in df]].rename(columns=columnas)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-#  Filtros y ordenamiento
+#  Ordenamiento
 # ══════════════════════════════════════════════════════════════════════════════
 
 
-def _panel_filtros(df: pd.DataFrame, key: str) -> pd.DataFrame:
-    """Filtro por tipo de post y por presencia de reframing."""
-    col_tipo, col_rt, col_ref = st.columns([2, 1, 1])
-    en_corpus = set(df["tipo"]) if "tipo" in df.columns else set()
-    presentes = [t for t in _TIPOS if t in en_corpus]
-    with col_tipo:
-        tipos = (
-            st.multiselect(
-                "Tipo de post",
-                presentes,
-                key=f"{key}_tipos",
-            )
-            if presentes
-            else []
-        )
-    with col_rt:
-        solo_rt = st.toggle("Solo reposts", value=False, key=f"{key}_rt")
-    with col_ref:
-        solo_ref = st.toggle(
-            "Solo con reframing",
-            value=False,
-            key=f"{key}_ref",
-        )
-
-    if tipos:
-        df = df[df["tipo"].isin(tipos)]
-    if solo_rt and "reposteo_a" in df.columns:
-        df = df[df["reposteo_a"].notna()]
-    if solo_ref:
-        df = df[df["reframing"].map(lambda r: isinstance(r, dict))]
-    return df
+def _titulo_de_hilo(hilo: pd.Series, posts: dict[str, dict]) -> str:
+    """Cómo empieza la conversación y cuántos posts tiene."""
+    raiz = posts.get(str(hilo["post_raiz"]))
+    inicio = str(hilo["conversacion_id"])
+    if raiz:
+        texto = textwrap.shorten(str(raiz.get("texto") or ""), 70, placeholder="…")
+        inicio = f"{raiz['autor_handle']}: {texto}"
+    return f"{inicio} ({hilo['n_posts']} posts)"
 
 
 def _orden_arbol(df: pd.DataFrame) -> list[tuple[pd.Series, int]]:
@@ -364,22 +289,23 @@ def _render_post(
     nivel: int,
     citados: dict[str, dict],
     emociones: dict[str, list[dict]],
+    aparte: bool = False,
 ) -> None:
-    """Un post: cabecera con foria y reframing, texto, cita embebida y media."""
+    """Un post: cabecera con foria y reencuadre, texto, cita y adjuntos."""
     foria = post.get("foria_dominante")
     color = foria_viz.color(foria)
     sangria = min(nivel, _NIVEL_MAX) * _SANGRIA_PX
-    texto = str(post.get("texto") or "").strip() or "(repost sin texto)"
+    texto = str(post.get("texto") or "").strip() or "(reposteo sin texto)"
 
     partes = [
-        f"<span class='ep-post-handle'>@{html.escape(str(post['autor_handle']))}</span>",
-        f"<span>{html.escape(str(post.get('tipo') or 'original'))}</span>",
+        f"<span class='ep-post-handle'>{html.escape(str(post['autor_handle']))}</span>",
+        f"<span>{_tipo_visible(post.get('tipo'))}</span>",
         _chip_foria(foria, color),
     ]
     partes += _chips_reframing(post)
 
     cuerpo = (
-        f"<div class='ep-post' style='margin-left:{sangria}px;"
+        f"<div class='ep-post{' ep-aparte' if aparte else ''}' style='margin-left:{sangria}px;"
         f"border-left-color:{color};'>"
         f"<div class='ep-post-head'>{''.join(partes)}</div>"
         f"<div class='ep-post-texto'>{html.escape(texto)}</div>"
@@ -391,8 +317,14 @@ def _render_post(
     _render_media(db_path, str(post["post_id"]), sangria)
 
 
+def _tipo_visible(tipo: object) -> str:
+    return html.escape(_TIPOS.get(str(tipo or "original"), str(tipo)))
+
+
 def _chip_foria(foria: object, color: str) -> str:
     """Chip con el nombre de la foria, del mismo color que la barra."""
+    if not foria:
+        return "<span>sin emociones</span>"
     return (
         f"<span class='ep-foria' style='color:{color};border-color:{color};"
         f"background:{foria_viz.rgba(color, 0.15)};'>"
@@ -401,22 +333,26 @@ def _chip_foria(foria: object, color: str) -> str:
 
 
 def _chips_reframing(post: pd.Series) -> list[str]:
-    """Chips de la operación de redocumentación (o del estado pendiente)."""
+    """Qué hace el post con lo que cita; la definición aparece al pasar el cursor."""
     reframing = post.get("reframing")
     if isinstance(reframing, dict):
-        op = str(reframing.get("operacion") or "ambigua")
-        citadas = str(reframing.get("emociones_citadas") or "")
-        chips = [f"<span class='ep-op ep-op-{html.escape(op)}'>↪ {_OPERACIONES.get(op, op)}</span>"]
-        if citadas:
+        operacion = str(reframing.get("operacion") or "ambigua")
+        etiqueta = REENCUADRE.get(operacion, REENCUADRE["ambigua"])
+        chips = [
+            f"<span class='ep-op ep-op-{html.escape(operacion)}' "
+            f"title='{html.escape(etiqueta.definicion)}'>{etiqueta.nombre}</span>"
+        ]
+        afecto = str(reframing.get("emociones_citadas") or "").replace("ninguna", "no_retomadas")
+        if afecto in AFECTO_CITADO:
             chips.append(
-                f"<span class='badge badge-dim' style='font-size:0.68rem;'>"
-                f"{_EMOCIONES_CITADAS.get(citadas, citadas)}</span>"
+                f"<span title='{html.escape(AFECTO_CITADO[afecto].definicion)}'>"
+                f"Emociones citadas: {AFECTO_CITADO[afecto].nombre.lower()}</span>"
             )
         return chips
     if post.get("reframing_error"):
-        return ["<span class='badge badge-err'>reframing con error</span>"]
-    if post.get("cita_a") or post.get("reposteo_a"):
-        return ["<span class='badge badge-dim'>reframing sin correr</span>"]
+        return ["<span>Reencuadre con error</span>"]
+    if post.get("cita_a") or (post.get("reposteo_a") and str(post.get("texto") or "").strip()):
+        return ["<span>Reencuadre sin analizar</span>"]
     return []
 
 
@@ -447,7 +383,7 @@ def _bloque_citado(
         color = foria_viz.color(citado.get("foria_dominante"))
         return _quote_html(
             color,
-            f"{etiqueta} @{html.escape(str(citado.get('autor_handle') or '?'))}",
+            f"{etiqueta} {html.escape(str(citado.get('autor_handle') or '?'))}",
             str(citado.get("texto") or "").strip() or "(sin texto)",
             _chips_emociones((emociones or {}).get(str(referencia))),
         )
@@ -456,7 +392,7 @@ def _bloque_citado(
     if isinstance(embebido, dict):
         return _quote_html(
             foria_viz.FORIA_COLORS[None],
-            f"{etiqueta} @{html.escape(str(embebido.get('autor_handle') or '?'))}"
+            f"{etiqueta} {html.escape(str(embebido.get('autor_handle') or '?'))}"
             " · <i>fuera del corpus</i>",
             str(embebido.get("texto") or ""),
         )
@@ -495,9 +431,9 @@ def _chips_emociones(emociones: list[dict] | None) -> str:
     for e in emociones:
         color = foria_viz.color(e.get("foria"))
         fuente = str(e.get("fuente") or "")
-        detalle = f"exp: {e.get('experienciador', '?')}"
+        detalle = str(e.get("experienciador", "?"))
         if fuente:
-            detalle += f" ← {fuente}"
+            detalle += f", ante {fuente}"
         chips.append(
             f"<span class='emo-chip' style='color:{color};"
             f"border-color:{foria_viz.rgba(color, 0.45)};"

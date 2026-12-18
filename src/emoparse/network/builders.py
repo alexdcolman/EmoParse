@@ -68,6 +68,7 @@ def build_edges(
         if "hashtag_co" in graphs:
             frames.append(_hashtag_co_edges(df_tecno, fecha_por_post))
 
+    frames = [f for f in frames if not f.empty]
     if not frames:
         return pd.DataFrame(columns=list(EDGE_COLUMNS))
     out = pd.concat(frames, ignore_index=True)

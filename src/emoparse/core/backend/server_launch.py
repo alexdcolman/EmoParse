@@ -37,6 +37,7 @@ class LlamaServerLaunchProfile:
     cache_reuse: int | None
     cache_type_k: str
     cache_type_v: str
+    reasoning_off: bool
     cpu_moe: bool
     n_cpu_moe: int | None
 
@@ -70,6 +71,8 @@ class LlamaServerLaunchProfile:
         ]
         if self.cache_reuse is not None:
             command.extend(["--cache-reuse", str(self.cache_reuse)])
+        if self.reasoning_off:
+            command.extend(["--reasoning", "off"])
         if self.cpu_moe:
             command.append("--cpu-moe")
         elif self.n_cpu_moe is not None:
@@ -122,6 +125,7 @@ def build_llama_server_launch_profile(
     parallel = model.server_parallel or config.pipeline.parallel
     context_per_slot = int(model.context_length)
     context_total = context_per_slot * parallel
+    reasoning_override = getattr(model, "reasoning_off", None)
 
     return LlamaServerLaunchProfile(
         alias=alias,
@@ -138,6 +142,9 @@ def build_llama_server_launch_profile(
         cache_reuse=model.cache_reuse,
         cache_type_k=model.cache_type_k or _DEFAULT_CACHE_TYPE,
         cache_type_v=model.cache_type_v or _DEFAULT_CACHE_TYPE,
+        reasoning_off=bool(
+            getattr(model, "no_think", False) if reasoning_override is None else reasoning_override
+        ),
         cpu_moe=bool(model.cpu_moe),
         n_cpu_moe=model.n_cpu_moe,
     )

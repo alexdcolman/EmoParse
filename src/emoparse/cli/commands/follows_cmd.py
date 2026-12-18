@@ -58,7 +58,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
             "Pide a la fuente a quién sigue cada cuenta del corpus y persiste "
             "como grafo 'follow' las aristas internas al corpus. Habilita el "
             "análisis de comunidades y cliques por seguimiento en "
-            "`emoparse network` y en la tab Red."
+            "`emoparse network` y en el tablero, Redes."
         ),
     )
     p.add_argument("--db", required=True, help="Path a la DB SQLite del run.")

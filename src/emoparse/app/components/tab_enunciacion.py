@@ -25,8 +25,6 @@ _DEST_DEFAULT = ["prodestinatario", "paradestinatario", "contradestinatario"]
 
 def render(db_path: Path) -> None:
     """Renderiza la tab de edición enunciativa."""
-    st.markdown("### Enunciación")
-
     discursos = data_layer.list_discursos(db_path)
     if not discursos:
         st.info("No hay discursos en este run.")
@@ -50,7 +48,7 @@ def render(db_path: Path) -> None:
     if data["resumen"]:
         with st.expander("Resumen global", expanded=False):
             st.markdown(
-                f"<div style='font-size:0.86rem;line-height:1.6;color:var(--text-soft);'>"
+                f"<div style='font-size:0.98rem;line-height:1.6;color:var(--text-soft);'>"
                 f"{html.escape(data['resumen'])}</div>",
                 unsafe_allow_html=True,
             )
@@ -79,9 +77,7 @@ def render(db_path: Path) -> None:
     )
     with pe2:
         st.markdown("<div style='height:1.8rem;'></div>", unsafe_allow_html=True)
-        if st.button(
-            "usar", key=f"enun_euse_{codigo}", use_container_width=True, disabled=existente == "—"
-        ):
+        if st.button("usar", key=f"enun_euse_{codigo}", width="stretch", disabled=existente == "—"):
             st.session_state[e_key] = existente
             st.rerun()
 
@@ -102,7 +98,7 @@ def render(db_path: Path) -> None:
         _to_df(data["enunciatarios"], ["actor", "tipo", "justificacion"]),
         num_rows="dynamic",
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         key=f"enun_eds_{codigo}",
         column_config={
             "actor": st.column_config.TextColumn("actor"),
@@ -117,7 +113,7 @@ def render(db_path: Path) -> None:
         _to_df(data["auditorio"], ["actor", "justificacion"]),
         num_rows="dynamic",
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         key=f"enun_aud_{codigo}",
         column_config={
             "actor": st.column_config.TextColumn("auditorio"),
@@ -135,7 +131,7 @@ def render(db_path: Path) -> None:
         _to_df(data["colectivos"], ["nombre", "clase", "justificacion"]),
         num_rows="dynamic",
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
         key=f"enun_col_{codigo}",
         column_config={
             "nombre": st.column_config.TextColumn("nombre"),
@@ -147,11 +143,11 @@ def render(db_path: Path) -> None:
     st.divider()
     b1, b2 = st.columns([1, 1])
     with b1:
-        if st.button("💾 Guardar enunciación", type="primary", key=f"enun_save_{codigo}"):
+        if st.button("Guardar enunciación", type="primary", key=f"enun_save_{codigo}"):
             _save(db_path, codigo, data, enunciador, just, edited_enun, edited_aud, edited_col)
     with b2:
         if st.button(
-            "⬆ Promover a KB de enunciación",
+            "Promover a KB de enunciación",
             key=f"enun_kb_{codigo}",
             help=(
                 "Suma los enunciatarios y colectivos guardados de este "
@@ -167,10 +163,9 @@ def render(db_path: Path) -> None:
                     f"KB de enunciación: {res['enunciatarios_added']} "
                     f"enunciatario(s) y {res['colectivos_added']} "
                     f"colectivo(s) nuevos.",
-                    icon="✅",
                 )
             except RuntimeError as e:
-                st.toast(str(e), icon="⚠️")
+                st.toast(str(e))
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -213,5 +208,5 @@ def _save(db_path, codigo, old, enunciador, just, edited_enun, edited_aud, edite
     msg = "Enunciación guardada."
     if moved:
         msg += f" {moved} vínculo(s) deíctico(s) repuntado(s)."
-    st.toast(msg, icon="✅")
+    st.toast(msg)
     st.rerun()

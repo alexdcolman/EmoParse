@@ -279,6 +279,11 @@ def test_production_qwen36_server_disables_unsupported_cache_reuse() -> None:
     """El perfil validado no declara un reuso que llama.cpp desactiva al iniciar."""
     cfg = load_config(Path(__file__).parents[2] / "config.yaml")
     assert cfg.models["qwen3.6-35b-a3b-server"].cache_reuse == 0
+    from emoparse.core.backend.server_launch import build_llama_server_launch_profile
+
+    profile = build_llama_server_launch_profile(cfg, "qwen3.6-35b-a3b-server")
+    assert profile.reasoning_off is True
+    assert profile.command()[-2:] == ["--reasoning", "off"]
 
 
 class TestLlamaServerModelConfig:

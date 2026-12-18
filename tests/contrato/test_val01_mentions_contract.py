@@ -11,7 +11,7 @@ def test_mentions_ignore_unknown_marks_and_prefer_inference_matching_the_mark() 
         emociones_by_unit={
             0: [
                 {
-                    "experienciador": "@cali2027.bsky.social",
+                    "experienciador": "@campana2027.bsky.social",
                     "experienciador_marca": "El pueblo",
                     "fuente_marca": "no identificado",
                     "fuente_inferencia": "no identificado",

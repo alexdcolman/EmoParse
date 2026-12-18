@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import hashlib
+import re
 from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from enum import Enum
+from random import Random
 from types import NoneType, UnionType
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
-from pydantic import BaseModel, RootModel
+from pydantic import BaseModel, RootModel, ValidationError
 
 from emoparse.core.backend.base import LLMBackend, LLMResponse, TokenUsage
 
@@ -220,3 +223,94 @@ class FakeBackend(LLMBackend):
 
     def reset_state(self) -> None:
         self.reset_count += 1
+
+
+class BackendDeHuella(FakeBackend):
+    """Respuestas válidas que dependen de cada letra de la consulta, y de nada más.
+
+    Dos consultas iguales dan lo mismo; si una etapa rehecha recibe otro contexto,
+    el resultado cambia y se nota.
+    """
+
+    _EMOCIONES = ("miedo", "ira", "alegría", "orgullo", "tristeza", "esperanza")
+    _ACTORES = ("el gobierno", "los jubilados", "la oposición", "el mercado")
+
+    def generate(self, system: str, user: str, **kw: Any) -> LLMResponse:
+        self.calls.append(
+            LLMCall(system, user, kw.get("schema"), None, None, None, (), False, None, ())
+        )
+        azar = Random(hashlib.sha256(f"{system}\0{user}".encode()).hexdigest())
+        schema = kw.get("schema")
+        if schema is None:
+            return self._responder(None, f"Resumen {azar.randrange(10**6)}.")
+        forma = schema.model_json_schema()
+        frases = re.findall(r"^FRASE: (.+)$", user, flags=re.M)
+        self._marcas = re.findall(r"@[\w.-]+|\b[A-ZÁÉÍÓÚÑ]{4,}\b", user.split("ENTIDADES:")[-1])
+        # Algunas reglas no están en el esquema: se prueba hasta dar con algo válido.
+        for intento in range(200):
+            dato = self._valor(forma, forma, "", azar, kw.get("max_items"), frases)
+            try:
+                parsed = schema.model_validate(dato)
+                break
+            except ValidationError:
+                if intento == 199:
+                    raise
+        return self._responder(parsed, parsed.model_dump_json(by_alias=True))
+
+    def _responder(self, parsed: BaseModel | None, raw: str) -> LLMResponse:
+        uso = TokenUsage(prompt_tokens=10, completion_tokens=5)
+        return LLMResponse(parsed, raw, uso, 1.0, self.alias, False, "stop")
+
+    def _valor(
+        self, s: dict, raiz: dict, nombre: str, azar: Random, largo: int | None, frases: list[str]
+    ) -> Any:
+        while "$ref" in s:
+            s = raiz["$defs"][s["$ref"].rsplit("/", 1)[1]]
+        if "const" in s:
+            return s["const"]
+        if nombre == "individuacion":
+            return "individual"
+        if "enum" in s:
+            vacios = [v for v in s["enum"] if v in ("no_aplica", "ausente", "ninguno", "ninguna")]
+            return vacios[0] if vacios else azar.choice(s["enum"])
+        if opciones := s.get("anyOf") or s.get("oneOf"):
+            if nombre == "descripcion":
+                return None
+            return self._valor(opciones[0], raiz, nombre, azar, None, frases)
+        tipo = s.get("type")
+        if tipo == "object":
+            return {
+                k: self._valor(v, raiz, k, azar, None, frases)
+                for k, v in s.get("properties", {}).items()
+            }
+        if nombre == "sugerencias":
+            return []
+        if tipo == "array":
+            n = (
+                largo
+                if largo is not None
+                else max(s.get("minItems", 0), azar.choice([1, 2]) if nombre == "emociones" else 1)
+            )
+            items = []
+            for i in range(min(n, s.get("maxItems", n))):
+                item = self._valor(
+                    s["items"], raiz, nombre, azar, None, frases[i : i + 1] or frases
+                )
+                if isinstance(item, dict):
+                    item |= {k: i for k in ("unit_idx", "link_id") if k in item}
+                items.append(item)
+            return items
+        if tipo == "boolean":
+            return False if nombre in ("presente", "negada") else azar.random() < 0.5
+        if tipo == "integer":
+            return azar.randint(s.get("minimum", 1), s.get("maximum", 8))
+        palabras = (frases[0] if frases else "texto").split()
+        return {
+            "emo": azar.choice(self._EMOCIONES),
+            "exp": azar.choice(self._ACTORES),
+            "fue": azar.choice(self._ACTORES),
+            "expm": palabras[0],
+            "fuem": palabras[-1],
+            "actor": azar.choice(self._ACTORES),
+            "valor": azar.choice(self._marcas or ["x"]),
+        }.get(nombre, f"dato {azar.randrange(100, 1000)}.")[: s.get("maxLength", 200)]

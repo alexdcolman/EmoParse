@@ -155,6 +155,8 @@ def _status_de(conn: sqlite3.Connection, stage: str, ejecutada: bool) -> StageSt
         return _referente_stage(conn, stage, ejecutada)
     if stage in _POST_STAGES:
         return _post_stage(conn, stage, ejecutada)
+    if stage == "valoraciones":
+        return _valoraciones_stage(conn, ejecutada)
     return StageStatus(stage=stage, ejecutada=ejecutada)
 
 
@@ -388,6 +390,32 @@ def _judge_stage(conn: sqlite3.Connection, ejecutada: bool) -> StageStatus:
             conn,
             f"SELECT DISTINCT codigo FROM judgments WHERE ({selector_j}) "
             "AND judge_error IS NOT NULL ORDER BY codigo LIMIT 50",
+        ),
+    )
+
+
+def _valoraciones_stage(conn: sqlite3.Connection, ejecutada: bool) -> StageStatus:
+    """`valoraciones`: una unidad está completa cuando el módulo la analizó.
+
+    Las unidades se registran al empezar, así que una corrida interrumpida
+    muestra cuántas faltan.
+    """
+    if "valoracion_unidades" not in _tablas(conn):
+        return StageStatus(stage="valoraciones", ejecutada=ejecutada)
+    cuantas = dict(
+        conn.execute("SELECT estado, COUNT(*) FROM valoracion_unidades GROUP BY estado").fetchall()
+    )
+    return StageStatus(
+        stage="valoraciones",
+        pending=cuantas.get("pendiente", 0),
+        failed=cuantas.get("no_analizada", 0),
+        completed=cuantas.get("analizada", 0),
+        ejecutada=ejecutada or bool(cuantas),
+        unidad="unidades",
+        failed_codigos=_lista(
+            conn,
+            "SELECT DISTINCT codigo FROM valoracion_unidades "
+            "WHERE estado = 'no_analizada' ORDER BY codigo LIMIT 50",
         ),
     )
 

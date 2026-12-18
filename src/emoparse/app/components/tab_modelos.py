@@ -23,9 +23,8 @@ from emoparse.evaluation.run_comparison import (
 
 def render(runs_dir: Path, active_db: Path) -> None:
     """Renderiza la comparación de modelos y configuraciones entre runs."""
-    st.markdown("### Comparar modelos")
     st.markdown(
-        "<p style='color:var(--text-dim);font-size:0.88rem;'>"
+        "<p style='color:var(--text-dim);font-size:0.98rem;'>"
         "Seleccioná runs independientes construidos sobre el mismo corpus. "
         "La vista compara procedencia, reportes persistidos, acuerdo y referencias."
         "</p>",
@@ -47,6 +46,7 @@ def render(runs_dir: Path, active_db: Path) -> None:
         default=default,
         format_func=lambda path: by_path[path].name,
         key="model_comparison_runs",
+        placeholder="Elegir",
     )
     if not selected:
         st.info("Seleccioná al menos un run.")
@@ -93,14 +93,14 @@ def render(runs_dir: Path, active_db: Path) -> None:
                 ]
             ),
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
 
     st.markdown("#### Acuerdo entre runs")
     agreement = pd.DataFrame(comparison.agreement)
     if not agreement.empty:
         agreement["alpha"] = agreement["alpha"].map(_format_number)
-        st.dataframe(agreement, hide_index=True, use_container_width=True)
+        st.dataframe(agreement, hide_index=True, width="stretch")
     else:
         st.info("No hay unidades comunes suficientes para calcular acuerdo.")
 
@@ -109,14 +109,14 @@ def render(runs_dir: Path, active_db: Path) -> None:
     if references.empty:
         st.info("No hay referencias comparables.")
     else:
-        st.dataframe(references, hide_index=True, use_container_width=True)
+        st.dataframe(references, hide_index=True, width="stretch")
 
     st.markdown("#### Violaciones de contrato")
     violations = pd.DataFrame(comparison.contract_violations)
     if violations.empty:
         st.info("No hay resultados referenciales para comprobar.")
     else:
-        st.dataframe(violations, hide_index=True, use_container_width=True)
+        st.dataframe(violations, hide_index=True, width="stretch")
 
 
 def _render_metadata(overviews: list[RunOverview]) -> None:
@@ -138,7 +138,7 @@ def _render_metadata(overviews: list[RunOverview]) -> None:
             }
         )
     st.markdown("#### Runs seleccionados")
-    st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
 
 def _render_models(overviews: list[RunOverview]) -> None:
@@ -168,7 +168,7 @@ def _render_models(overviews: list[RunOverview]) -> None:
     if mixed:
         st.error("Run mixto detectado: " + " · ".join(mixed))
     if rows:
-        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
     else:
         st.info("Estos runs todavía no conservan procedencia observada por etapa.")
 
@@ -239,22 +239,22 @@ def _render_reports(overviews: list[RunOverview]) -> None:
     st.markdown("#### Reportes persistidos")
     if golden_rows:
         st.markdown("**Golden**")
-        st.dataframe(pd.DataFrame(golden_rows), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(golden_rows), hide_index=True, width="stretch")
         if aggregate_rows:
             st.markdown("**Resultado agregado multigénero**")
             st.dataframe(
                 pd.DataFrame(aggregate_rows).drop_duplicates(),
                 hide_index=True,
-                use_container_width=True,
+                width="stretch",
             )
         if dimension_rows:
-            st.dataframe(pd.DataFrame(dimension_rows), hide_index=True, use_container_width=True)
+            st.dataframe(pd.DataFrame(dimension_rows), hide_index=True, width="stretch")
     else:
         st.info("Los runs seleccionados no tienen reportes contra golden persistidos.")
 
     if control_rows:
         st.markdown("**Corpus de control**")
-        st.dataframe(pd.DataFrame(control_rows), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(control_rows), hide_index=True, width="stretch")
 
 
 def _payload(report: dict[str, Any]) -> dict[str, Any]:

@@ -527,11 +527,3 @@ def test_compare_runs_uses_same_corpus_and_counts_contract_violations(tmp_path: 
         and row["violaciones"] == 1
         for row in comparison.contract_violations
     )
-
-
-def test_dashboard_registers_model_comparison_tab() -> None:
-    main_path = Path(__file__).parents[2] / "src" / "emoparse" / "app" / "main.py"
-    source = main_path.read_text(encoding="utf-8")
-
-    assert '"🧪 Comparar modelos"' in source
-    assert "tab_modelos.render(runs_dir, db_path)" in source

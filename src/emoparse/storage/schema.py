@@ -142,7 +142,8 @@ CREATE TABLE IF NOT EXISTS emociones (
     tipo_emocion            TEXT NOT NULL,
     fuente_marca            TEXT NOT NULL,
     fuente_inferencia       TEXT NOT NULL,
-    modo_existencia         TEXT NOT NULL,
+    modo_existencia         TEXT NOT NULL, -- legacy; v2 leaves empty
+    estatuto_realizacion    TEXT,          -- v2; NULL for historic rows
     -- Configuración del simulacro emocional (TIPO_CONF, 1..8).
     -- Emitido por EmotionsAgent junto con la detección. NULL solo en bases
     -- pre-V0.3.0 que aún no han re-ejecutado emotions con la versión nueva.
@@ -752,6 +753,102 @@ CREATE TABLE IF NOT EXISTS red_metricas (
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+#  Valoraciones
+# ══════════════════════════════════════════════════════════════════════════════
+
+CREATE_VALORACION_UNIDADES = """
+CREATE TABLE IF NOT EXISTS valoracion_unidades (
+    codigo          TEXT NOT NULL,
+    indice          INTEGER NOT NULL,   -- propio: en discursos numera párrafos
+    texto           TEXT NOT NULL,
+    frases          TEXT NOT NULL,      -- JSON: unit_idx de las frases que abarca
+    estado          TEXT NOT NULL,      -- 'pendiente'|'analizada'|'no_analizada'
+    motivo          TEXT,
+    nota            TEXT,
+    detalle         TEXT,               -- JSON: desacuerdos, fuentes_no_localizadas
+    version         TEXT,
+    actualizada     TIMESTAMP,
+    PRIMARY KEY (codigo, indice)
+)
+""".strip()
+
+CREATE_VALORACIONES = """
+CREATE TABLE IF NOT EXISTS valoraciones (
+    codigo          TEXT NOT NULL,
+    indice          INTEGER NOT NULL,
+    orden           INTEGER NOT NULL,
+    responsable     TEXT NOT NULL,      -- 'enunciador'|'otro_actor'|'indeterminado'|...
+    fuente          TEXT,               -- nombre de la otra voz
+    objeto          TEXT NOT NULL,
+    orientacion     TEXT NOT NULL,
+    justificacion   TEXT,
+    ancla           TEXT,
+    deteccion       TEXT,
+    detalle         TEXT NOT NULL,      -- JSON: evidencias, tramos, variantes
+    PRIMARY KEY (codigo, indice, orden)
+)
+""".strip()
+
+
+CREATE_VALORACION_REVISIONES = """
+CREATE TABLE IF NOT EXISTS valoracion_revisiones (
+    codigo          TEXT NOT NULL,
+    indice          INTEGER NOT NULL,
+    clave           TEXT NOT NULL,      -- huella de la posición, estable entre análisis
+    decision        TEXT NOT NULL,      -- 'aceptada'|'corregida'|'rechazada'|'agregada'
+    datos           TEXT NOT NULL,      -- JSON: campos corregidos, o la posición agregada
+    revisada        TIMESTAMP NOT NULL,
+    PRIMARY KEY (codigo, indice, clave)
+)
+""".strip()
+
+CREATE_OBJETO_GRUPOS = """
+CREATE TABLE IF NOT EXISTS objeto_grupos (
+    clave           TEXT PRIMARY KEY,   -- objeto sin artículo, tildes ni mayúsculas
+    grupo           TEXT NOT NULL
+)
+""".strip()
+
+CREATE_OBJETO_REFERENTES = """
+CREATE TABLE IF NOT EXISTS objeto_referentes (
+    grupo           TEXT PRIMARY KEY,
+    referentes      TEXT NOT NULL       -- JSON: quiénes intervienen, confirmados
+)
+""".strip()
+
+CREATE_OBJETO_DESCARTES = """
+CREATE TABLE IF NOT EXISTS objeto_descartes (
+    una             TEXT NOT NULL,
+    otra            TEXT NOT NULL,
+    PRIMARY KEY (una, otra)
+)
+""".strip()
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+#  Recursos usados por cada etapa
+# ══════════════════════════════════════════════════════════════════════════════
+
+CREATE_RECURSOS = """
+CREATE TABLE IF NOT EXISTS recursos (
+    huella          TEXT PRIMARY KEY,   -- SHA-256 del texto
+    texto           TEXT NOT NULL
+)
+""".strip()
+
+CREATE_STAGE_RECURSOS = """
+CREATE TABLE IF NOT EXISTS stage_recursos (
+    stage           TEXT NOT NULL,
+    tipo            TEXT NOT NULL,      -- 'plantilla'|'heuristica'|'conocimiento'|...
+    nombre          TEXT NOT NULL,
+    huella          TEXT NOT NULL,
+    desde           TIMESTAMP NOT NULL,
+    PRIMARY KEY (stage, tipo, nombre, huella)
+)
+""".strip()
+
+
+# ══════════════════════════════════════════════════════════════════════════════
 #  Lista canónica de DDLs en orden de creación
 # ══════════════════════════════════════════════════════════════════════════════
 
@@ -801,4 +898,12 @@ ALL_TABLES_DDL: list[str] = [
     CREATE_ARISTAS,
     CREATE_ARISTAS_GRAFO_INDEX,
     CREATE_RED_METRICAS,
+    CREATE_VALORACION_UNIDADES,
+    CREATE_VALORACIONES,
+    CREATE_VALORACION_REVISIONES,
+    CREATE_OBJETO_GRUPOS,
+    CREATE_OBJETO_REFERENTES,
+    CREATE_OBJETO_DESCARTES,
+    CREATE_RECURSOS,
+    CREATE_STAGE_RECURSOS,
 ]

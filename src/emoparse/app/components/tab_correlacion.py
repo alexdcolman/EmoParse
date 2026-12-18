@@ -19,6 +19,7 @@ import streamlit as st
 
 from emoparse.app import data as data_layer
 from emoparse.app import styles
+from emoparse.app.components import _emofilter
 from emoparse.viz.theme import ACCENT, SURFACE, base_layout
 
 #: Etiquetas y descripciones de la unidad de copresencia.
@@ -34,8 +35,6 @@ _UNIDADES: dict[str, tuple[str, str]] = {
 
 def render(db_path: Path) -> None:
     """Renderiza la tab de co-ocurrencia de emociones."""
-    st.markdown("### Co-ocurrencia de emociones")
-
     unidad = "frase"
     corpus_posts = data_layer.has_posts(db_path)
     if corpus_posts:
@@ -48,9 +47,13 @@ def render(db_path: Path) -> None:
         )
     st.caption(_UNIDADES[unidad][1])
 
-    df = data_layer.get_emociones_enriched(db_path)
+    df = data_layer.get_emociones_filtrables(db_path)
     if df.empty:
         st.info("No hay emociones materializadas para este run.")
+        return
+    df = _emofilter.filter_panel(df, key="corr_filtro")
+    if df.empty:
+        st.info("Ninguna emoción cumple esos filtros.")
         return
 
     df = df.copy()
@@ -72,6 +75,7 @@ def render(db_path: Path) -> None:
             f"{etiqueta} a incluir (vacío = todos)",
             sorted(grupos),
             key=f"corr_grupos_{unidad}",
+            placeholder="Elegir",
         )
         if sel_grupos:
             grupos = {k: grupos[k] for k in sel_grupos if k in grupos}
@@ -99,7 +103,7 @@ def render(db_path: Path) -> None:
         return
 
     st.markdown(
-        f"<p style='color:var(--text-dim);font-size:0.85rem;'>"
+        f"<p style='color:var(--text-dim);font-size:0.98rem;'>"
         f"{n_multi} {unidad_n} con copresencia · "
         f"{len(pair_counts)} pares distintos.</p>",
         unsafe_allow_html=True,
@@ -140,7 +144,7 @@ def render(db_path: Path) -> None:
         .sort_values(f"{unidad_n} juntas", ascending=False)
         .reset_index(drop=True)
     )
-    st.dataframe(pares, use_container_width=True, hide_index=True)
+    st.dataframe(pares, width="stretch", hide_index=True)
 
     # ── Detalle de un par: frases con su análisis emocional ───────────────────
     st.markdown("#### Frases de un par")
@@ -152,7 +156,7 @@ def render(db_path: Path) -> None:
         opciones_b = [e for e in emos_all if e != emo_a]
         emo_b = st.selectbox("Emoción B", opciones_b, key="corr_emo_b") if opciones_b else None
     with c3:
-        ver = st.button("Ver frases", key="corr_ver", use_container_width=True)
+        ver = st.button("Ver frases", key="corr_ver", width="stretch")
 
     if ver and emo_b:
         frases = sorted(set(pair_frases.get(_pair(emo_a, emo_b), [])))
@@ -235,8 +239,8 @@ def _render_matrix(assoc: pd.DataFrame, counts_m: pd.DataFrame) -> None:
             # tema los expone como constantes para eso.
             colorscale=[
                 [0.0, SURFACE],
-                [0.35, "#3d3a30"],
-                [0.7, "#8a7548"],
+                [0.35, "#d5dcdf"],
+                [0.7, "#8fa3ae"],
                 [1.0, ACCENT],
             ],
             zmin=0,
@@ -255,7 +259,7 @@ def _render_matrix(assoc: pd.DataFrame, counts_m: pd.DataFrame) -> None:
             yaxis=dict(autorange="reversed"),
         )
     )
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 
 #: Elementos del análisis actancial mostrados por emoción.
@@ -276,9 +280,9 @@ def _render_frase_analisis(df: pd.DataFrame, codigo: str, frase_idx: int) -> Non
     frase = str(sub["frase"].iloc[0]) if "frase" in sub.columns else ""
     with st.container(border=True):
         st.markdown(
-            f"<span style='font-family:DM Mono,monospace;font-size:0.72rem;"
+            f"<span style='font-family:var(--font-sans);font-size:0.86rem;"
             f"color:var(--dim);'>{html.escape(str(codigo))} · u{frase_idx}</span>"
-            f"<div style='color:var(--text);font-size:0.9rem;line-height:1.6;"
+            f"<div style='color:var(--text);font-size:0.98rem;line-height:1.6;"
             f"margin:0.15rem 0;'>{html.escape(frase)}</div>",
             unsafe_allow_html=True,
         )
@@ -296,7 +300,7 @@ def _render_frase_analisis(df: pd.DataFrame, codigo: str, frase_idx: int) -> Non
                         f"{html.escape(val)}</span>"
                     )
             st.markdown(
-                f"<div style='font-size:0.78rem;line-height:1.7;margin-top:0.2rem;'>"
+                f"<div style='font-size:0.92rem;line-height:1.7;margin-top:0.2rem;'>"
                 f"<span style='color:{styles.var('rol-emocion')};"
                 f"font-weight:600;'>{emo}</span>"
                 f"<span style='color:var(--dim);'> · exp:</span> "

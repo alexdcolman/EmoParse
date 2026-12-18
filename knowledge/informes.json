@@ -1,0 +1,898 @@
+{
+  "version": "v2",
+  "descripcion": "Plantillas de los informes automáticos. Cada oración se escribe si se cumplen sus condiciones («si»). «{hecho}» pone el dato; «{hecho|singular|plural}» agrega la palabra que corresponda; «cada» repite la oración para cada elemento de una lista. «requiere» puede ser posts, valoraciones o dos_grupos. Cada sección puede llevar «graficos»: los identificadores de los que se explican al final del archivo, donde se puede cambiar el título y la explicación: «como_se_lee», «muestra» y «no_dice». Los hechos disponibles están en src/emoparse/analysis/hechos.py y los de cada gráfico, en src/emoparse/analysis/graficos.py. Se puede cambiar el texto, quitar oraciones o agregar plantillas.",
+  "plantillas": {
+    "panorama": {
+      "nombre": "Panorama emocional",
+      "descripcion": "Qué emociones hay, quién las siente, ante qué y cómo se reparten. Sirve para los tres géneros.",
+      "secciones": [
+        {
+          "titulo": "Qué se analizó",
+          "oraciones": [
+            {
+              "texto": "El recorte tiene {textos|texto|textos}, {periodo}, con {unidades|unidad|unidades} de análisis.",
+              "si": {
+                "periodo": ">0"
+              }
+            },
+            {
+              "texto": "El recorte tiene {textos|texto|textos}, con {unidades|unidad|unidades} de análisis.",
+              "si": {
+                "periodo": "=0"
+              }
+            },
+            {
+              "texto": "Se detectaron {emociones|emoción|emociones} en {con_emocion|unidad|unidades}, el {parte_con_emocion} del total.",
+              "si": {
+                "emociones": ">0"
+              }
+            },
+            {
+              "texto": "No se detectaron emociones.",
+              "si": {
+                "emociones": "=0"
+              }
+            },
+            {
+              "texto": "Son pocas: tomá los porcentajes como orientación y leé los textos.",
+              "si": {
+                "emociones": "<30",
+                "con_emocion": ">0"
+              }
+            }
+          ]
+        },
+        {
+          "titulo": "Qué emociones hay",
+          "oraciones": [
+            {
+              "texto": "Las más frecuentes son {frecuentes}.",
+              "si": {
+                "frecuentes": ">1"
+              }
+            },
+            {
+              "texto": "Predomina lo disfórico: {parte_disforicas} de las emociones, contra {parte_euforicas} eufóricas.",
+              "si": {
+                "disforicas": ">euforicas",
+                "emociones": ">=10"
+              }
+            },
+            {
+              "texto": "Predomina lo eufórico: {parte_euforicas} de las emociones, contra {parte_disforicas} disfóricas.",
+              "si": {
+                "euforicas": ">disforicas",
+                "emociones": ">=10"
+              }
+            },
+            {
+              "texto": "Lo eufórico y lo disfórico están parejos: {euforicas} y {disforicas}.",
+              "si": {
+                "euforicas": "=disforicas",
+                "emociones": ">=10"
+              }
+            },
+            {
+              "texto": "{ambiforicas|es eufórica y disfórica|son eufóricas y disfóricas} a la vez.",
+              "si": {
+                "ambiforicas": ">0"
+              }
+            },
+            {
+              "texto": "Por dominio, sobresalen {dominios}.",
+              "si": {
+                "dominios": ">1"
+              }
+            },
+            {
+              "texto": "El {parte_alta} tiene intensidad alta.",
+              "si": {
+                "alta": ">0"
+              }
+            },
+            {
+              "texto": "{no_realizada|no llega|no llegan} a realizarse: se desean, se temen o se niegan.",
+              "si": {
+                "no_realizada": ">0"
+              }
+            }
+          ],
+          "graficos": [
+            "emociones"
+          ]
+        },
+        {
+          "titulo": "Quién siente",
+          "oraciones": [
+            {
+              "texto": "Quien enuncia siente el {parte_enunciador} de las emociones.",
+              "si": {
+                "enunciador": ">0"
+              }
+            },
+            {
+              "texto": "Los colectivos que lo incluyen, el {parte_colectivo}.",
+              "si": {
+                "colectivo": ">0",
+                "enunciador": ">0"
+              }
+            },
+            {
+              "texto": "A quienes se dirige se les atribuye el {parte_enunciatario}.",
+              "si": {
+                "enunciatario": ">0"
+              }
+            },
+            {
+              "texto": "A otros actores, el {parte_otro}.",
+              "si": {
+                "otro": ">0"
+              }
+            },
+            {
+              "texto": "Cuando siente quien enuncia, el {enunciador_disforicas} es disfórico; cuando sienten otros actores, el {otro_disforicas}.",
+              "si": {
+                "enunciador": ">=10",
+                "otro": ">=10"
+              }
+            },
+            {
+              "texto": "**{quien}**: {quien_n|emoción|emociones}; {quien_emociones}. El {quien_parte} son {quien_lado}.",
+              "si": {
+                "quien_n": ">=4"
+              },
+              "cada": "experienciadores"
+            }
+          ],
+          "graficos": [
+            "quien_que"
+          ]
+        },
+        {
+          "titulo": "Ante qué",
+          "oraciones": [
+            {
+              "texto": "**{fuente}**: {fuente_n|emoción|emociones}, {fuente_emociones}. El {fuente_parte} son {fuente_lado}.",
+              "si": {
+                "fuente_n": ">=3"
+              },
+              "cada": "fuentes"
+            }
+          ]
+        },
+        {
+          "titulo": "Cómo aparecen",
+          "oraciones": [
+            {
+              "texto": "{dicha|emoción está dicha|emociones están dichas}: el texto las nombra.",
+              "si": {
+                "dicha": ">0"
+              }
+            },
+            {
+              "texto": "{mostrada|se muestra|se muestran} en indicios.",
+              "si": {
+                "mostrada": ">0"
+              }
+            },
+            {
+              "texto": "{sostenida|se sostiene|se sostienen} en la situación, sin nombrarlas.",
+              "si": {
+                "sostenida": ">0"
+              }
+            },
+            {
+              "texto": "El {parte_hetero_atribucion} se le atribuye a otro.",
+              "si": {
+                "hetero_atribucion": ">0"
+              }
+            }
+          ]
+        },
+        {
+          "titulo": "Cómo evolucionan",
+          "oraciones": [
+            {
+              "texto": "El tramo más {tramo_polo} está {tramo_donde}: {tramo_unidades|unidad|unidades}, con {tramo_emociones}.",
+              "si": {
+                "tramo_emociones": ">0"
+              },
+              "cada": "tramos"
+            }
+          ],
+          "graficos": [
+            "evolucion"
+          ]
+        },
+        {
+          "titulo": "Diferencias entre grupos",
+          "oraciones": [
+            {
+              "texto": "**{grupo}**: {grupo_n|emoción|emociones} en {grupo_textos|texto|textos}; {grupo_emociones}. El {grupo_parte} son {grupo_lado}.",
+              "si": {
+                "grupos": ">1"
+              },
+              "cada": "grupos"
+            },
+            {
+              "texto": "{grupos_chicos|grupo queda|grupos quedan} afuera por tener menos de ocho emociones.",
+              "si": {
+                "grupos_chicos": ">0",
+                "grupos": ">1"
+              }
+            }
+          ]
+        },
+        {
+          "titulo": "Antes de citar estos resultados",
+          "oraciones": [
+            {
+              "texto": "{objetadas|emoción|emociones} con objeciones del juez automático: conviene revisarlas antes de citar estos resultados.",
+              "si": {
+                "objetadas": ">0"
+              }
+            },
+            {
+              "texto": "{pendientes|unidad sigue|unidades siguen} sin analizar en alguna etapa.",
+              "si": {
+                "pendientes": ">0"
+              }
+            },
+            {
+              "texto": "{errores|análisis falló|análisis fallaron} y esas unidades pueden faltar en las cuentas.",
+              "si": {
+                "errores": ">0"
+              }
+            },
+            {
+              "texto": "Todo sale de inferencias de un modelo. Una cifra dice cuánto detectó el análisis, no cuánto hay."
+            }
+          ]
+        }
+      ]
+    },
+    "posicionamientos": {
+      "nombre": "Posicionamientos",
+      "descripcion": "Qué se valora, quién lo hace, quiénes coinciden o se enfrentan y qué relaciones conviene mirar. Necesita la etapa de valoraciones.",
+      "requiere": "valoraciones",
+      "secciones": [
+        {
+          "titulo": "Qué se analizó",
+          "oraciones": [
+            {
+              "texto": "El recorte tiene {textos|texto|textos}, con {posiciones|posición|posiciones} sobre {n_objetos|objeto|objetos}.",
+              "si": {
+                "posiciones": ">0"
+              }
+            },
+            {
+              "texto": "No hay posicionamientos en estos textos.",
+              "si": {
+                "posiciones": "=0"
+              }
+            },
+            {
+              "texto": "El {parte_a_favor} es a favor y el {parte_en_contra}, en contra.",
+              "si": {
+                "posiciones": ">0"
+              }
+            },
+            {
+              "texto": "{ambivalentes|es ambivalente|son ambivalentes}.",
+              "si": {
+                "ambivalentes": ">0"
+              }
+            }
+          ]
+        },
+        {
+          "titulo": "Qué se valora",
+          "oraciones": [
+            {
+              "texto": "**{objeto}**: {objeto_balance}, de {objeto_quienes|actor|actores}.",
+              "cada": "objetos"
+            }
+          ],
+          "graficos": [
+            "objetos"
+          ]
+        },
+        {
+          "titulo": "Quiénes intervienen en lo que se valora",
+          "oraciones": [
+            {
+              "texto": "{referente_objetos} de los {n_objetos} objetos involucran a **{referente}**.",
+              "cada": "involucrados"
+            },
+            {
+              "texto": "Que alguien intervenga en un objeto no quiere decir que sea él lo valorado.",
+              "si": {
+                "involucrados": ">0"
+              }
+            }
+          ]
+        },
+        {
+          "titulo": "Quién valora qué",
+          "oraciones": [
+            {
+              "texto": "**{valorador}** ({valorador_n|posición|posiciones}): a favor de {apoya}; en contra de {rechaza}.",
+              "si": {
+                "apoya": ">0",
+                "rechaza": ">0"
+              },
+              "cada": "valoradores"
+            },
+            {
+              "texto": "**{valorador}** ({valorador_n|posición|posiciones}): a favor de {apoya}.",
+              "si": {
+                "apoya": ">0",
+                "rechaza": "=0"
+              },
+              "cada": "valoradores"
+            },
+            {
+              "texto": "**{valorador}** ({valorador_n|posición|posiciones}): en contra de {rechaza}.",
+              "si": {
+                "apoya": "=0",
+                "rechaza": ">0"
+              },
+              "cada": "valoradores"
+            }
+          ]
+        },
+        {
+          "titulo": "Coincidencias y conflictos",
+          "oraciones": [
+            {
+              "texto": "**{uno}** y **{otro}** coinciden en {par_n|objeto|objetos}: {par_objetos}.",
+              "cada": "coincidencias"
+            },
+            {
+              "texto": "**{uno}** y **{otro}** se enfrentan en {par_n|objeto|objetos}: {par_objetos}.",
+              "cada": "conflictos"
+            }
+          ],
+          "graficos": [
+            "acuerdos"
+          ]
+        },
+        {
+          "titulo": "Para mirar de cerca",
+          "oraciones": [
+            {
+              "texto": "{asociacion} ({asociacion_frases|frase|frases})",
+              "cada": "asociaciones"
+            }
+          ]
+        },
+        {
+          "titulo": "Antes de citar estos resultados",
+          "oraciones": [
+            {
+              "texto": "{sin_revisar|posición sin revisar|posiciones sin revisar}: pueden tener errores del modelo.",
+              "si": {
+                "sin_revisar": ">0"
+              }
+            },
+            {
+              "texto": "{unidades_sin_analizar|unidad sigue|unidades siguen} sin análisis de valoraciones.",
+              "si": {
+                "unidades_sin_analizar": ">0"
+              }
+            },
+            {
+              "texto": "Todo sale de inferencias de un modelo. Una cifra dice cuánto detectó el análisis, no cuánto hay."
+            }
+          ]
+        }
+      ]
+    },
+    "circulacion": {
+      "nombre": "Circulación",
+      "descripcion": "Quiénes publican, cómo se contestan, qué hacen con lo que citan y para qué usan hashtags, emojis y enlaces. Sólo para posts.",
+      "requiere": "posts",
+      "secciones": [
+        {
+          "titulo": "Qué se analizó",
+          "oraciones": [
+            {
+              "texto": "El recorte tiene {posts|post|posts} de {cuentas|cuenta|cuentas}, {periodo}.",
+              "si": {
+                "periodo": ">0"
+              }
+            },
+            {
+              "texto": "El recorte tiene {posts|post|posts} de {cuentas|cuenta|cuentas}.",
+              "si": {
+                "periodo": "=0"
+              }
+            },
+            {
+              "texto": "Las más activas son {mas_activas}.",
+              "si": {
+                "cuentas": ">1"
+              }
+            }
+          ]
+        },
+        {
+          "titulo": "Cómo se vinculan",
+          "oraciones": [
+            {
+              "texto": "Hay {respuestas|respuesta|respuestas}, {citas|cita|citas} y {reposteos|reposteo|reposteos}.",
+              "si": {
+                "vinculos": ">0"
+              }
+            },
+            {
+              "texto": "Ningún post responde, cita o repostea a otro.",
+              "si": {
+                "vinculos": "=0"
+              }
+            },
+            {
+              "texto": "En {destinos_que_faltan|caso|casos} el otro post no se capturó.",
+              "si": {
+                "destinos_que_faltan": ">0"
+              }
+            },
+            {
+              "texto": "**{cuenta}** se vincula {par_vinculos|vez|veces} con **{cuenta_destino}**.",
+              "cada": "pares_de_cuentas"
+            }
+          ],
+          "graficos": [
+            "cuentas"
+          ]
+        },
+        {
+          "titulo": "Con qué tono se contesta",
+          "oraciones": [
+            {
+              "texto": "En {con_tono|vínculo|vínculos} hay emociones en los dos posts. En el {mismo_tono} predomina la misma foria.",
+              "si": {
+                "con_tono": ">0"
+              }
+            },
+            {
+              "texto": "{enojo_ante_festejo|vez|veces} se contesta con algo disfórico a algo eufórico.",
+              "si": {
+                "enojo_ante_festejo": ">0"
+              }
+            },
+            {
+              "texto": "{festejo_ante_enojo|vez|veces} se contesta con algo eufórico a algo disfórico.",
+              "si": {
+                "festejo_ante_enojo": ">0"
+              }
+            }
+          ],
+          "graficos": [
+            "tonos"
+          ]
+        },
+        {
+          "titulo": "Qué hacen con lo que citan",
+          "oraciones": [
+            {
+              "texto": "De {analizadas|cita analizada|citas analizadas}: {reencuadres}.",
+              "si": {
+                "analizadas": ">0"
+              }
+            }
+          ]
+        },
+        {
+          "titulo": "Marcas del dispositivo",
+          "oraciones": [
+            {
+              "texto": "**{marca}**: están en el {marca_parte} de los posts. Más frecuentes: {marca_principales}. Qué aportan: {marca_usos}.",
+              "si": {
+                "marca_usos": ">0"
+              },
+              "cada": "marcas"
+            },
+            {
+              "texto": "**{marca}**: están en el {marca_parte} de los posts. Más frecuentes: {marca_principales}.",
+              "si": {
+                "marca_usos": "=0"
+              },
+              "cada": "marcas"
+            }
+          ]
+        },
+        {
+          "titulo": "Qué emociones circulan",
+          "oraciones": [
+            {
+              "texto": "Las más frecuentes son {frecuentes}.",
+              "si": {
+                "frecuentes": ">1"
+              }
+            },
+            {
+              "texto": "El {parte_disforicas} es disfórico y el {parte_euforicas}, eufórico.",
+              "si": {
+                "emociones": ">=10"
+              }
+            }
+          ]
+        },
+        {
+          "titulo": "Antes de citar estos resultados",
+          "oraciones": [
+            {
+              "texto": "Las cifras describen los posts capturados, no toda la conversación."
+            },
+            {
+              "texto": "{objetadas|emoción|emociones} con objeciones del juez automático: conviene revisarlas antes de citar estos resultados.",
+              "si": {
+                "objetadas": ">0"
+              }
+            },
+            {
+              "texto": "{pendientes|unidad sigue|unidades siguen} sin analizar en alguna etapa.",
+              "si": {
+                "pendientes": ">0"
+              }
+            },
+            {
+              "texto": "{errores|análisis falló|análisis fallaron} y esas unidades pueden faltar en las cuentas.",
+              "si": {
+                "errores": ">0"
+              }
+            },
+            {
+              "texto": "Todo sale de inferencias de un modelo. Una cifra dice cuánto detectó el análisis, no cuánto hay."
+            }
+          ]
+        }
+      ]
+    },
+    "comparacion": {
+      "nombre": "Comparación de dos grupos",
+      "descripcion": "Dos cuentas, dos secciones, dos textos o dos hashtags frente a frente, y en qué difieren.",
+      "requiere": "dos_grupos",
+      "secciones": [
+        {
+          "titulo": "Qué se compara",
+          "oraciones": [
+            {
+              "texto": "**{a}**: {a_textos|texto|textos}, {a_unidades|unidad|unidades} y {a_n|emoción|emociones}."
+            },
+            {
+              "texto": "**{b}**: {b_textos|texto|textos}, {b_unidades|unidad|unidades} y {b_n|emoción|emociones}."
+            },
+            {
+              "texto": "{en_los_dos|texto está|textos están} en los dos.",
+              "si": {
+                "en_los_dos": ">0"
+              }
+            },
+            {
+              "texto": "Con menos de veinte emociones en alguno de los dos, las diferencias no se pueden interpretar.",
+              "si": {
+                "a_n": "<20"
+              }
+            },
+            {
+              "texto": "Con menos de veinte emociones en alguno de los dos, las diferencias no se pueden interpretar.",
+              "si": {
+                "b_n": "<20",
+                "a_n": ">=20"
+              }
+            }
+          ]
+        },
+        {
+          "titulo": "Cada uno por su lado",
+          "oraciones": [
+            {
+              "texto": "En **{a}** hay emociones en el {a_parte_con_emocion} de las unidades. Sobresalen {a_frecuentes}.",
+              "si": {
+                "a_n": ">0"
+              }
+            },
+            {
+              "texto": "Quienes más sienten: {a_quienes}. Ante qué: {a_fuentes}.",
+              "si": {
+                "a_n": ">0",
+                "a_fuentes": ">0"
+              }
+            },
+            {
+              "texto": "En **{b}** hay emociones en el {b_parte_con_emocion} de las unidades. Sobresalen {b_frecuentes}.",
+              "si": {
+                "b_n": ">0"
+              }
+            },
+            {
+              "texto": "Quienes más sienten: {b_quienes}. Ante qué: {b_fuentes}.",
+              "si": {
+                "b_n": ">0",
+                "b_fuentes": ">0"
+              }
+            }
+          ],
+          "graficos": [
+            "forias_frente"
+          ]
+        },
+        {
+          "titulo": "En qué difieren",
+          "oraciones": [
+            {
+              "texto": "**{rasgo}**: {en_a} en {a} y {en_b} en {b}.",
+              "cada": "diferencias"
+            },
+            {
+              "texto": "No hay diferencias claras: las que se ven caben en lo que explicaría el azar.",
+              "si": {
+                "diferencias": "=0",
+                "a_n": ">=20",
+                "b_n": ">=20"
+              }
+            },
+            {
+              "texto": "Se miraron {rasgos_mirados|rasgo|rasgos} y se muestran las diferencias mayores a dos errores estándar. Es una guía para leer, no una prueba: con tantas comparaciones alguna puede aparecer por azar, y las emociones de un mismo texto no son independientes.",
+              "si": {
+                "diferencias": ">0"
+              }
+            }
+          ],
+          "graficos": [
+            "emociones_frente"
+          ]
+        },
+        {
+          "titulo": "Antes de citar estos resultados",
+          "oraciones": [
+            {
+              "texto": "Todo sale de inferencias de un modelo. Una cifra dice cuánto detectó el análisis, no cuánto hay."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "graficos": {
+    "emociones": {
+      "titulo": "Las emociones más frecuentes",
+      "como_se_lee": "Cada barra es una emoción y su largo, cuántas veces aparece. El color indica la foria: si una misma emoción aparece con más de una, la barra se divide.",
+      "muestra": [
+        {
+          "texto": "La más frecuente es **{g_primeras}**, con el {g_primera_parte} de los casos.",
+          "si": {
+            "g_empatadas": "=1"
+          }
+        },
+        {
+          "texto": "Empatan en el primer lugar **{g_primeras}**, cada una con el {g_primera_parte} de los casos.",
+          "si": {
+            "g_empatadas": ">1"
+          }
+        },
+        {
+          "texto": "Se ven {g_tipos_vistos} de las {g_tipos} emociones distintas, con el {g_parte_vista} de los casos.",
+          "si": {
+            "g_tipos_afuera": ">0"
+          }
+        },
+        {
+          "texto": "{g_unicas|aparece|aparecen} una sola vez.",
+          "si": {
+            "g_unicas": ">0"
+          }
+        }
+      ],
+      "no_dice": "Una barra más larga no es una emoción más importante ni más intensa. Cuenta cuántas veces la detectó el análisis, y una que aparece una sola vez puede ordenar todo un texto."
+    },
+    "quien_que": {
+      "titulo": "Quién siente qué",
+      "como_se_lee": "Cada fila es alguien que siente y cada columna, una emoción. El número dice cuántas veces aparecen juntos; más oscuro, más veces.",
+      "muestra": [
+        {
+          "texto": "Lo que más se repite: {g_combinaciones}.",
+          "si": {
+            "g_combinaciones": ">0"
+          }
+        },
+        {
+          "texto": "Ninguna combinación se repite.",
+          "si": {
+            "g_combinaciones": "=0"
+          }
+        },
+        {
+          "texto": "Quedan afuera {g_emociones_afuera|emoción menos frecuente o de otros actores|emociones menos frecuentes o de otros actores}.",
+          "si": {
+            "g_emociones_afuera": ">0"
+          }
+        }
+      ],
+      "no_dice": "Es lo que el texto le atribuye a cada uno, no lo que esa persona o ese grupo sintió. Una celda vacía quiere decir que no se detectó, no que se haya descartado."
+    },
+    "evolucion": {
+      "titulo": "Cómo se inclinan las emociones de un texto a otro",
+      "como_se_lee": [
+        {
+          "texto": "Los textos van uno detrás del otro, en orden de fecha. Cada barra es una emoción: hacia arriba si es eufórica, hacia abajo si es disfórica, y más alta si es intensa. La línea promedia cada tramo. Los números marcan el tramo más inclinado hacia cada lado.",
+          "si": {
+            "g_bloque": "=0"
+          }
+        },
+        {
+          "texto": "Los textos van uno detrás del otro, en orden de fecha, en bloques de unas {g_bloque} unidades. Hacia arriba, qué parte de las unidades del bloque tiene algo eufórico; hacia abajo, qué parte tiene algo disfórico. La línea es la diferencia.",
+          "si": {
+            "g_bloque": ">0"
+          }
+        }
+      ],
+      "muestra": [
+        {
+          "texto": "La línea cambia de lado {g_cambios|vez|veces}.",
+          "si": {
+            "g_cambios": ">0"
+          }
+        },
+        {
+          "texto": "La línea no cambia de lado.",
+          "si": {
+            "g_cambios": "=0"
+          }
+        },
+        {
+          "texto": "En {g_tension|unidad|unidades} hay emociones de los dos lados a la vez.",
+          "si": {
+            "g_tension": ">0"
+          }
+        },
+        {
+          "texto": "{g_vacias|unidad no tiene|unidades no tienen} emociones.",
+          "si": {
+            "g_vacias": ">0"
+          }
+        }
+      ],
+      "no_dice": "Que la línea suba o baje no dice por qué: puede cambiar el tema, el género o quién habla. Cerca del eje puede haber tensión entre los dos lados o no haber emociones, y eso lo distinguen las barras."
+    },
+    "objetos": {
+      "titulo": "Qué se valora, a favor y en contra",
+      "como_se_lee": "Cada fila es algo que se valora. Hacia la izquierda van las posiciones en contra; hacia la derecha, las que están a favor y después las ambivalentes y las indeterminadas.",
+      "muestra": [
+        {
+          "texto": "{g_disputados|objeto recibe|objetos reciben} posiciones a favor y en contra: {g_disputados_cuales}.",
+          "si": {
+            "g_disputados": ">0"
+          }
+        },
+        {
+          "texto": "Ningún objeto recibe posiciones a favor y en contra a la vez.",
+          "si": {
+            "g_disputados": "=0"
+          }
+        },
+        {
+          "texto": "Quedan afuera {g_objetos_afuera|objeto|objetos} con menos posiciones.",
+          "si": {
+            "g_objetos_afuera": ">0"
+          }
+        }
+      ],
+      "no_dice": "Una barra larga quiere decir que se toma posición muchas veces, no que mucha gente piense eso: puede ser una sola voz que insiste."
+    },
+    "acuerdos": {
+      "titulo": "Quiénes coinciden y quiénes se enfrentan",
+      "como_se_lee": "Cada punto es un actor. Una línea llena une a dos que valoran algo del mismo modo; una cortada, a dos que lo valoran al revés. Más gruesa, más cosas en común. Sólo las coincidencias acercan los puntos.",
+      "muestra": [
+        {
+          "texto": "{g_coinciden|par coincide|pares coinciden} en algo.",
+          "si": {
+            "g_coinciden": ">0"
+          }
+        },
+        {
+          "texto": "{g_enfrentan|par se enfrenta|pares se enfrentan} en algo.",
+          "si": {
+            "g_enfrentan": ">0"
+          }
+        },
+        {
+          "texto": "{g_mixtos|par hace|pares hacen} las dos cosas: {g_mixtos_cuales}.",
+          "si": {
+            "g_mixtos": ">0",
+            "g_mixtos_mas": "=0"
+          }
+        },
+        {
+          "texto": "{g_mixtos|par hace|pares hacen} las dos cosas, por ejemplo {g_mixtos_cuales}.",
+          "si": {
+            "g_mixtos_mas": ">0"
+          }
+        },
+        {
+          "texto": "Para que se lea, {g_actores_afuera|actor que comparte menos temas queda|actores que comparten menos temas quedan} afuera.",
+          "si": {
+            "g_actores_afuera": ">0"
+          }
+        }
+      ],
+      "no_dice": "Coincidir acá es valorar lo mismo en estos textos: no quiere decir que sean aliados ni que se conozcan. Si dos no tienen línea, puede ser que ninguno haya hablado de lo que valora el otro."
+    },
+    "cuentas": {
+      "titulo": "Qué cuentas se contestan",
+      "como_se_lee": "Cada punto es una cuenta y cada línea, al menos una respuesta, cita o reposteo entre dos. Los puntos más grandes reciben más atención de otras cuentas. El color separa comunidades: cuentas que se vinculan más entre sí que con el resto.",
+      "muestra": [
+        {
+          "texto": "Hay {g_cuentas} cuentas en {g_comunidades|comunidad|comunidades}."
+        },
+        {
+          "texto": "Se dibujan las {g_cuentas_vistas} que más atención reciben.",
+          "si": {
+            "g_cuentas_afuera": ">0"
+          }
+        },
+        {
+          "texto": "La que más recibe es **{g_central}**, con {g_central_n|vínculo|vínculos}.",
+          "si": {
+            "g_central_n": ">1"
+          }
+        },
+        {
+          "texto": "El {g_cruzan} de los vínculos va de una comunidad a otra.",
+          "si": {
+            "g_comunidades": ">1"
+          }
+        }
+      ],
+      "no_dice": "En la red, estar cerca quiere decir que se contestan, no que estén de acuerdo. Una cuenta que parece aislada puede tener conversaciones que no se capturaron."
+    },
+    "tonos": {
+      "titulo": "Con qué foria se contesta a cada foria",
+      "como_se_lee": "Las filas son la foria del post que recibe la respuesta, la cita o el reposteo; las columnas, la de quien lo hace. El número cuenta los vínculos.",
+      "muestra": [
+        {
+          "texto": "Lo que más se repite es contestar con algo {g_hacia} a algo {g_desde}: {g_cruce|vez|veces}.",
+          "si": {
+            "g_cruce": ">0"
+          }
+        },
+        {
+          "texto": "Ninguna combinación se repite más que las demás.",
+          "si": {
+            "g_cruce": "=0"
+          }
+        }
+      ],
+      "no_dice": "Que los dos posts tengan la misma foria no quiere decir que estén de acuerdo: dos enojos pueden apuntar a cosas opuestas. Los posts sin emociones detectadas no se cuentan."
+    },
+    "forias_frente": {
+      "titulo": "Cómo se reparten las emociones de cada uno",
+      "como_se_lee": "Cada barra reúne todas las emociones de un grupo y se divide por foria. Las dos miden lo mismo aunque un grupo tenga más emociones que el otro.",
+      "muestra": [
+        {
+          "texto": "Lo disfórico es el {g_a_disforicas} en **{a}** y el {g_b_disforicas} en **{b}**; lo eufórico, el {g_a_euforicas} y el {g_b_euforicas}."
+        }
+      ],
+      "no_dice": "Como son partes de un total, no dicen cuál de los dos tiene más emociones. Tampoco dicen ante qué aparecen: dos repartos iguales pueden hablar de cosas distintas."
+    },
+    "emociones_frente": {
+      "titulo": "Las emociones más frecuentes, lado a lado",
+      "como_se_lee": "Cada fila es una emoción, con un punto por grupo: qué parte de sus emociones ocupa. Cuanto más larga la línea, más difieren.",
+      "muestra": [
+        {
+          "texto": "La mayor distancia está en **{g_mayor}**: {g_mayor_a} en {a} y {g_mayor_b} en {b}.",
+          "si": {
+            "g_mayor": ">0"
+          }
+        }
+      ],
+      "no_dice": "Una distancia visible puede ser casualidad cuando hay pocos casos. Las que superan ese margen, si hay alguna, están enumeradas antes del gráfico."
+    }
+  },
+  "lectura": {
+    "descripcion": "Instrucciones para la lectura opcional con un modelo externo. El modelo recibe esto y el informe ya escrito.",
+    "instrucciones": "Sos analista del discurso. Vas a leer un informe hecho con reglas a partir de un análisis automático de emociones y posicionamientos.\n\nEscribí una lectura breve, en español rioplatense y en prosa, para alguien que investiga:\n1. Qué dicen los resultados en conjunto, en un párrafo.\n2. Dos o tres relaciones entre resultados que el informe no señala y conviene mirar en los textos.\n3. Qué no se puede concluir con estos datos.\n\nReglas: usá sólo cifras que estén en el informe y copialas sin cambiarlas. No agregues datos, nombres ni contexto de afuera. No atribuyas intenciones. Distinguí lo que el informe muestra de lo que vos suponés. Si algo se apoya en pocos casos, decilo."
+  }
+}

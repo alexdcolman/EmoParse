@@ -17,10 +17,12 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
+from emoparse.analysis import evolucion
 from emoparse.app import data as data_layer
+from emoparse.app.components import _emofilter
 
 #: Niveles de granularidad disponibles para la vista tabular.
-_LEVELS = ("discursos", "frases", "emociones")
+_LEVELS = ("discursos", "frases", "emociones", "unidades con emociones")
 
 #: Columnas del nivel emociones, en orden de lectura. Se muestran las que existan.
 _EMO_COLS = (
@@ -29,7 +31,9 @@ _EMO_COLS = (
     "emocion_idx",
     "tipo_emocion",
     "tipo_emocion_canonico",
-    "modo_existencia",
+    "estatuto_realizacion",
+    "hipotetica",
+    "modo_existencia",  # categoría histórica; vacía en v2
     "tipo_configuracion",
     "experienciador",
     "experienciador_canonico",
@@ -62,8 +66,6 @@ def render(db_path: Path) -> None:
     Permite seleccionar el nivel de datos, aplicar filtros y exportar
     el resultado filtrado como CSV.
     """
-    st.markdown("### Tabla de datos")
-
     col_lvl, col_llm = st.columns([1, 2])
     with col_lvl:
         level = st.selectbox("Nivel", _LEVELS, key="tabla_level")
@@ -86,17 +88,17 @@ def render(db_path: Path) -> None:
     df_filtered = _apply_filters(df, level)
 
     st.markdown(
-        f"<p style='font-size:0.8rem;color:var(--dim);'>{len(df_filtered)} filas</p>",
+        f"<p style='font-size:0.94rem;color:var(--dim);'>{len(df_filtered)} filas</p>",
         unsafe_allow_html=True,
     )
     metadata_labels = data_layer.get_input_metadata_display(db_path) if level == "discursos" else {}
     display_df = _rename_metadata_columns(df_filtered, metadata_labels)
-    st.dataframe(display_df, use_container_width=True, height=480)
+    st.dataframe(display_df, width="stretch", height=480)
 
     st.download_button(
-        f"⬇ Exportar {level}.csv",
+        "Exportar tabla",
         data=_df_to_csv_bytes(df_filtered),
-        file_name=f"emoparse_{level}.csv",
+        file_name=f"emoparse_{level.replace(' ', '_')}.csv",
         mime="text/csv",
         key=f"dl_tabla_{level}",
     )
@@ -110,12 +112,12 @@ def _load(db_path: Path, level: str, *, usar_llm: bool = False) -> pd.DataFrame:
         return data_layer.get_frases(db_path)
     if level == "emociones":
         return _load_emociones(db_path, usar_llm=usar_llm)
-    return pd.DataFrame()
+    return _load_unidades(db_path)
 
 
 def _load_emociones(db_path: Path, *, usar_llm: bool) -> pd.DataFrame:
     """Nivel emociones con canónicos por defecto (o LLM) y columnas de actants."""
-    df = data_layer.get_emociones_enriched(db_path)
+    df = _emofilter.filter_panel(data_layer.get_emociones_filtrables(db_path), key="tabla_filtro")
     if df.empty:
         return df
     df = df.copy()
@@ -126,6 +128,23 @@ def _load_emociones(db_path: Path, *, usar_llm: bool) -> pd.DataFrame:
     df["fuente"] = fte_raw if usar_llm else df["fuente_efectiva"]
     cols = [c for c in _EMO_COLS if c in df.columns]
     return df[cols]
+
+
+def _load_unidades(db_path: Path) -> pd.DataFrame:
+    """Todas las unidades, en orden, con sólo las emociones que pasan los filtros."""
+    emociones = data_layer.get_emociones_filtrables(db_path)
+    if not emociones.empty:
+        emociones = _emofilter.filter_panel(emociones, key="tabla_filtro")
+        st.caption(
+            "Una unidad sin emociones que cumplan los filtros queda con esas columnas vacías."
+        )
+    unidades: dict[str, list[tuple[int, str]]] = {}
+    for codigo, indice, texto in data_layer.iter_all_frases(db_path):
+        unidades.setdefault(codigo, []).append((indice, texto))
+    secuencia = evolucion.armar({c: [c] for c in unidades}, unidades, emociones, {})
+    return evolucion.tabla_completa(secuencia).drop(
+        columns=["serie", "orden", "fecha", "inclinacion_del_tramo"]
+    )
 
 
 def _apply_filters(df: pd.DataFrame, level: str) -> pd.DataFrame:
@@ -146,6 +165,7 @@ def _apply_filters(df: pd.DataFrame, level: str) -> pd.DataFrame:
             "summarizer__status",
         ],
         "frases": ["codigo"],
+        "unidades con emociones": ["codigo"],
         "emociones": [
             "codigo",
             "tipo_emocion",

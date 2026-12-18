@@ -204,6 +204,14 @@ class RevisionOverlay:
                     if overrides:
                         yield codigo, int(fi), int(ei), dict(overrides)
 
+    def iter_borradas(self):
+        """Itera (codigo, frase_idx, emocion_idx) de las emociones quitadas al revisar."""
+        for codigo, frases in self._data.get("emociones", {}).items():
+            for fi, emos in frases.items():
+                for ei, node in emos.items():
+                    if (node or {}).get("deleted"):
+                        yield codigo, int(fi), int(ei)
+
     def is_emocion_deleted(self, codigo: str, frase_idx: int, emocion_idx: int) -> bool:
         return bool(self.get_emocion(codigo, frase_idx, emocion_idx).get("deleted"))
 

@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from typing import Optional
+
 import pandas as pd
 import pandera.pandas as pa
 from pandera.pandas import DataFrameModel
@@ -121,6 +123,8 @@ class EmocionExplodedContract(DataFrameModel):
     fuente_marca: Series[str] = pa.Field(nullable=False)
     fuente_inferencia: Series[str] = pa.Field(nullable=False)
     modo_existencia: Series[str] = pa.Field(nullable=False)
+    # Pandera <1 reconoce Optional[Series[T]] para presencia opcional.
+    estatuto_realizacion: Optional[Series[str]] = pa.Field(nullable=True)  # noqa: UP045
     tipo_configuracion: Series[str] = pa.Field(nullable=True)
 
     class Config:

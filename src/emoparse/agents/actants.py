@@ -184,7 +184,7 @@ class ActantsAgent(BaseBatchAgent[ListaActantesBatchSchema]):
             fuente = str(row.get("fuente_inferencia", ""))
             fuente_marca = str(row.get("fuente_marca", ""))
             tipo_emocion = str(row.get("tipo_emocion", ""))
-            modo = str(row.get("modo_existencia", ""))
+            modo = str(row.get("estatuto_realizacion") or row.get("modo_existencia", ""))
             tipo_conf = str(row.get("tipo_configuracion", "") or "")
 
             bloque = (

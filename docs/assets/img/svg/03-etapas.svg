@@ -281,5 +281,12 @@
 <text text-anchor="middle" x="966" y="-26.5" font-family="IBM Plex Mono" font-size="12.50" fill="#191a18">judge</text>
 <text text-anchor="middle" x="966" y="-12.5" font-family="IBM Plex Mono" font-size="12.50" fill="#191a18">emoción · opcional</text>
 </g>
+<!-- valoraciones -->
+<g id="node21" class="node">
+<title>valoraciones</title>
+<polygon fill="#fcfcfa" stroke="#7e8179" stroke-width="1.4" stroke-dasharray="5,2" points="1176,-725 1012,-725 1012,-680 1176,-680 1176,-725"/>
+<text text-anchor="middle" x="1094" y="-706.5" font-family="IBM Plex Mono" font-size="12.50" fill="#191a18">valoraciones</text>
+<text text-anchor="middle" x="1094" y="-692.5" font-family="IBM Plex Mono" font-size="12.50" fill="#191a18">párrafo o post · opcional</text>
+</g>
 </g>
 </svg>

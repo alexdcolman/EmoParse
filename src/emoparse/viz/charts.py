@@ -18,6 +18,7 @@ from emoparse.viz.theme import (
     ACCENT2,
     BG,
     BORDER,
+    CATEGORIAS,
     FONT,
     SURFACE,
     TEXT,
@@ -489,10 +490,10 @@ def heatmap_actor_emocion(
             texttemplate="%{text}",
             colorscale=[
                 [0.0, SURFACE],
-                [0.3, "#1e3040"],
-                [0.6, "#2a5070"],
+                [0.3, "#d5dcdf"],
+                [0.6, "#8fa3ae"],
                 [0.85, ACCENT2],
-                [1.0, "#c8e0f0"],
+                [1.0, ACCENT],
             ],
             showscale=True,
             colorbar=dict(
@@ -727,7 +728,7 @@ def radar_discurso(
         emociones_ref = orden
 
     fig = go.Figure()
-    disc_colors = [ACCENT, ACCENT2, "#6ec89a", "#c86e6e", "#9e7cc8"]
+    disc_colors = list(CATEGORIAS[:5])
 
     for i, codigo in enumerate(codigos):
         df_disc = df_f[df_f["codigo"] == codigo] if "codigo" in df_f.columns else df_f
@@ -834,16 +835,7 @@ def scatter_foria_intensidad(
         top_act = df_f[actor_col].value_counts().head(top_actores).index.tolist()
         df_f = df_f[df_f[actor_col].isin(top_act)]
 
-    act_colors = [
-        ACCENT,
-        ACCENT2,
-        "#6ec89a",
-        "#c86e6e",
-        "#9e7cc8",
-        "#c87ca0",
-        "#7cc8b8",
-        "#a87c5e",
-    ]
+    act_colors = list(CATEGORIAS)
 
     fig = go.Figure()
     actores = df_f[actor_col].unique() if actor_col in df_f.columns else ["(todos)"]

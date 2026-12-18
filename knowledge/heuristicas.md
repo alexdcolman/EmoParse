@@ -52,8 +52,8 @@ Estas reglas se aplican para identificar emociones que pueden estar explícitas 
    - Identificá emociones inferibles desde la forma en que el discurso organiza una situación potencialmente emocionante.
    - Ejemplo:
      - Frase: "Con respecto a los informes que dan cuenta de estos hechos, vemos la misma lógica que en el caso anterior, donde quienes resultan investigados son las víctimas en lugar de los victimarios."
-     - Emoción inferida: "indignación" atribuida como emoción potencial al enunciatario del discurso.
-   
+     - Emoción inferida: "indignación" representada como emoción no realizada del enunciatario del discurso.
+
 Instrucciones generales:
 - No inventes emociones; deducí solo si hay indicios claros.
 - Asociá cada emoción al sujeto correspondiente que la experimenta según el contexto.

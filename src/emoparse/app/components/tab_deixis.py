@@ -73,8 +73,6 @@ def _pretty(canonical_id: str) -> str:
 
 def render(db_path: Path) -> None:
     """Renderiza la tab de revisión de deixis."""
-    st.markdown("### Deixis")
-
     fcol1, fcol2 = st.columns([1, 2])
     with fcol1:
         only_pending = st.toggle(
@@ -122,7 +120,7 @@ def render(db_path: Path) -> None:
         return
 
     st.markdown(
-        f"<p style='color:var(--text-dim);font-size:0.9rem;'>Se encontraron "
+        f"<p style='color:var(--text-dim);font-size:0.98rem;'>Se encontraron "
         f"<b>{len(sugerencias)}</b> marcas deícticas "
         f"<span style='color:var(--dim);'>(un referente empieza a regir cuando "
         f"lo aplicás a un simulacro: reemplazando el que estaba o sumándose a "
@@ -135,18 +133,16 @@ def render(db_path: Path) -> None:
     page = max(0, min(page, n_pages - 1))
     p1, p2, p3 = st.columns([1, 6, 1])
     with p1:
-        if st.button("◀", key="deixis_prev", disabled=page == 0, use_container_width=True):
+        if st.button("◀", key="deixis_prev", disabled=page == 0, width="stretch"):
             st.session_state["deixis_page"] = page - 1
             st.rerun()
     with p3:
-        if st.button(
-            "▶", key="deixis_next", disabled=page >= n_pages - 1, use_container_width=True
-        ):
+        if st.button("▶", key="deixis_next", disabled=page >= n_pages - 1, width="stretch"):
             st.session_state["deixis_page"] = page + 1
             st.rerun()
     with p2:
         st.markdown(
-            f"<p style='text-align:center;color:var(--dim);font-size:0.8rem;'>"
+            f"<p style='text-align:center;color:var(--dim);font-size:0.94rem;'>"
             f"página {page + 1} de {n_pages}</p>",
             unsafe_allow_html=True,
         )
@@ -173,8 +169,8 @@ def _render_sugerencia(
         st.markdown(
             f"<span style='font-size:1rem;color:var(--text);'><b>"
             f"{html.escape(str(sug['marca']))}</b></span> "
-            f"<span style='font-size:0.72rem;color:var(--rol-emocion);'>{html.escape(funcs)}</span> "
-            f"<span style='font-family:DM Mono,monospace;font-size:0.7rem;"
+            f"<span style='font-size:0.86rem;color:var(--rol-emocion);'>{html.escape(funcs)}</span> "
+            f"<span style='font-family:var(--font-sans);font-size:0.86rem;"
             f"color:var(--dim);'> · {html.escape(str(sug['codigo']))}·u{sug['unit_idx']}"
             f"</span>",
             unsafe_allow_html=True,
@@ -182,7 +178,7 @@ def _render_sugerencia(
         if str(sug["frase"]).strip():
             st.markdown(
                 f"<div style='margin:0.3rem 0 0.5rem;padding:0.45rem 0.7rem;"
-                f"background:var(--surface-sunken);border-radius:6px;font-size:0.84rem;"
+                f"background:var(--surface-sunken);border-radius:6px;font-size:0.98rem;"
                 f"line-height:1.55;color:var(--text-soft);'>"
                 f"{html.escape(str(sug['frase']))}</div>",
                 unsafe_allow_html=True,
@@ -248,7 +244,7 @@ def _render_simulacros(
         else ""
     )
     st.markdown(
-        f"<div style='color:var(--text-dim);font-size:0.78rem;margin:0.55rem 0 0.2rem;'>"
+        f"<div style='color:var(--text-dim);font-size:0.92rem;margin:0.55rem 0 0.2rem;'>"
         f"Simulacros donde interviene «{html.escape(str(sug['marca']))}»"
         f"{detalle}</div>",
         unsafe_allow_html=True,
@@ -296,8 +292,8 @@ def _render_simulacro(
     c_enc, c_del = st.columns([6, 1])
     with c_enc:
         st.markdown(
-            f"<div style='margin-top:0.4rem;font-size:0.8rem;color:var(--text-soft);'>"
-            f"<span style='font-family:DM Mono,monospace;color:var(--dim);'>"
+            f"<div style='margin-top:0.4rem;font-size:0.94rem;color:var(--text-soft);'>"
+            f"<span style='font-family:var(--font-sans);color:var(--dim);'>"
             f"#{eidx}</span> <b style='color:var(--rol-emocion);'>"
             f"{html.escape(str(brief['emocion']))}</b> "
             f"<span style='color:var(--dim);'>"
@@ -306,13 +302,13 @@ def _render_simulacro(
         )
     with c_del:
         if st.button(
-            "🗑 eliminar",
+            "eliminar",
             key=f"dxdel_{mid}_{eidx}",
-            use_container_width=True,
+            width="stretch",
             help="Elimina este simulacro de la base. No se deshace.",
         ):
             actions_layer.emocion_delete(db_path, str(sug["codigo"]), int(sug["unit_idx"]), eidx)
-            st.toast(f"Emoción #{eidx} eliminada.", icon="🗑")
+            st.toast(f"Emoción #{eidx} eliminada.")
             st.rerun()
     for rol in _ROL_LABEL:
         actual = str(brief["experienciador" if rol == "experienciador" else "fuente"])
@@ -326,7 +322,7 @@ def _render_simulacro(
                 else ""
             )
             st.markdown(
-                f"<div style='padding-top:0.3rem;font-size:0.78rem;'>"
+                f"<div style='padding-top:0.3rem;font-size:0.92rem;'>"
                 f"<span style='color:{_ROL_COLOR[rol]};'>{_ROL_LABEL[rol]}</span> "
                 f"<span style='color:var(--text);'>{html.escape(actual)}</span>"
                 f"{flecha}</div>",
@@ -339,7 +335,7 @@ def _render_simulacro(
             if st.button(
                 "reemplazar",
                 key=f"dxrep_{mid}_{eidx}_{rol}",
-                use_container_width=True,
+                width="stretch",
                 help=f"«{_pretty(destino)}» pasa a ser el único referente de "
                 f"este rol en esta emoción.",
             ):
@@ -348,7 +344,7 @@ def _render_simulacro(
             if st.button(
                 "añadir",
                 key=f"dxadd2_{mid}_{eidx}_{rol}",
-                use_container_width=True,
+                width="stretch",
                 help=(
                     "El experienciador es uno solo: la emoción se duplica, una por referente."
                     if rol == "experienciador"
@@ -387,7 +383,7 @@ def _aplicar(
         detalle = f"sumado a la fuente de #{emocion_idx}"
     else:
         detalle = f"{rol} de #{emocion_idx} reemplazado"
-    st.toast(f"«{_pretty(destino)}»: {detalle}.", icon="✅")
+    st.toast(f"«{_pretty(destino)}»: {detalle}.")
     st.rerun()
 
 
@@ -411,12 +407,12 @@ def _render_agregar(db_path: Path, sug: dict, referentes_discurso: list[dict]) -
         if st.button(
             "＋ agregar",
             key=f"dxadd_btn_{mid}",
-            use_container_width=True,
+            width="stretch",
             disabled=sel == "— agregar otro —",
         ):
             r = labels[sel]
             actions_layer.deixis_add(db_path, mid, r["canonical_id"], r["tipo"])
-            st.toast(f"«{r['nombre']}» agregado.", icon="✅")
+            st.toast(f"«{r['nombre']}» agregado.")
             st.rerun()
 
 
@@ -446,13 +442,13 @@ def _render_agregar_canonico(db_path: Path, sug: dict, canonicos: list[str]) -> 
         )
         with bcol:
             st.markdown("<div style='height:1.8rem;'></div>", unsafe_allow_html=True)
-            if st.button("＋ agregar", key=f"dxc_btn_{mid}", use_container_width=True):
+            if st.button("＋ agregar", key=f"dxc_btn_{mid}", width="stretch"):
                 canonical = nuevo.strip() or (existente if existente != "— ninguno —" else "")
                 if not canonical:
                     st.warning("Elegí un canónico existente o escribí uno nuevo.")
                 else:
                     actions_layer.deixis_add(db_path, mid, canonical, tipo)
-                    st.toast(f"«{canonical}» agregado.", icon="✅")
+                    st.toast(f"«{canonical}» agregado.")
                     st.rerun()
 
 
@@ -483,9 +479,9 @@ def _render_referente(db_path: Path, mencion_id: int, ref: dict, solo_actor: boo
         st.markdown(
             f"<div style='padding-top:0.35rem;'>"
             f"<b style='color:var(--text);'>{html.escape(_pretty(cid))}</b> "
-            f"<span style='color:var(--accent2);font-size:0.78rem;'>({html.escape(tipo)})</span>"
-            f"<span style='color:{badge_col};font-size:0.7rem;'> · {badge_txt}</span>"
-            f"<br><span style='font-family:DM Mono,monospace;font-size:0.68rem;"
+            f"<span style='color:var(--accent2);font-size:0.92rem;'>({html.escape(tipo)})</span>"
+            f"<span style='color:{badge_col};font-size:0.86rem;'> · {badge_txt}</span>"
+            f"<br><span style='font-family:var(--font-sans);font-size:0.86rem;"
             f"color:var(--dim);'>{html.escape(cid)}</span></div>",
             unsafe_allow_html=True,
         )
@@ -495,27 +491,27 @@ def _render_referente(db_path: Path, mencion_id: int, ref: dict, solo_actor: boo
                 "✓ inscribir",
                 key=f"dxok_{mencion_id}_{cid}",
                 disabled=ref["status"] == "accepted",
-                use_container_width=True,
+                width="stretch",
                 help="Inscribe la marca en el referente.",
             ):
                 actions_layer.deixis_accept(db_path, mencion_id, cid)
-                st.toast(f"«{_pretty(cid)}» inscripto.", icon="✅")
+                st.toast(f"«{_pretty(cid)}» inscripto.")
                 st.rerun()
         elif descartado:
-            if st.button("↺ restaurar", key=f"dxres_{mencion_id}_{cid}", use_container_width=True):
+            if st.button("↺ restaurar", key=f"dxres_{mencion_id}_{cid}", width="stretch"):
                 actions_layer.deixis_restore(db_path, mencion_id, cid)
-                st.toast(f"«{_pretty(cid)}» restaurado.", icon="↩")
+                st.toast(f"«{_pretty(cid)}» restaurado.")
                 st.rerun()
     with c_no:
         if st.button(
             "✗ descartar",
             key=f"dxno_{mencion_id}_{cid}",
             disabled=descartado,
-            use_container_width=True,
+            width="stretch",
             help="Lo quita de los simulacros donde rija y evita que "
             "vuelva a proponerse para esta marca.",
         ):
             limpiadas = actions_layer.deixis_reject(db_path, mencion_id, cid)
             extra = f" Quitado de {limpiadas} simulacro(s)." if limpiadas else ""
-            st.toast(f"«{_pretty(cid)}» descartado.{extra}", icon="🗑")
+            st.toast(f"«{_pretty(cid)}» descartado.{extra}")
             st.rerun()

@@ -21,8 +21,7 @@ El juez no vuelve a detectar la emoción ni reabre dimensiones excluidas por el 
    - Marcá incoherencia sólo cuando el tipo de emoción contradiga claramente la evidencia disponible, no por preferir una etiqueta cercana ni por elegir la emoción que mejor describa el tono global.
    - Una misma frase, contraste temporal o secuencia puede sostener más de una emoción a la vez. La presencia de satisfacción, orgullo, alivio u optimismo no invalida automáticamente una emoción negativa ligada a otro segmento, actor o momento de la misma unidad.
    - No sustituyas una emoción upstream sólo porque otra etiqueta también sea plausible. Para corregir `tipo_emocion`, la etiqueta actual debe resultar incompatible con la evidencia, no meramente menos saliente.
-   - Revisá el modo de existencia cuando haya una contradicción clara entre emoción realizada, actual, potencial, virtual o inducida/proyectada y la forma en que el discurso la presenta.
-   - `inducida_proyectada` corresponde cuando el discurso induce, prescribe o proyecta la emoción sobre otro actor; no por el solo hecho de que el experienciador esté en tercera persona, sea un colectivo o aparezca como afectado por una situación.
+   - Revisá `estatuto_realizacion` solo cuando el texto contradiga claramente que la emoción fue presentada como experimentada, no experimentada, disposición o indeterminada. El tiempo y el carácter hipotético son dimensiones distintas.
 
 4. **Temporalidad**
    - Corregí la temporalidad únicamente cuando el anclaje temporal sea inequívoco y el valor asignado resulte incompatible con la frase o su ventana.

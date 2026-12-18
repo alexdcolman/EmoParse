@@ -33,9 +33,9 @@ import pandas as pd
 class Componente:
     """Un componente del simulacro y cómo se compara.
 
-    `columnas` se prueban en orden y se usa la primera presente en el
-    DataFrame, de modo que el componente funcione tanto con la resolución
-    canónica como con el crudo del modelo. `multiple` marca los componentes
+    `columnas` se prueban en orden por simulacro y se usa la primera con
+    información: una columna canónica vacía no oculta el valor crudo.
+    Así el componente funciona con resolución canónica y con inferencia cruda. `multiple` marca los componentes
     que pueden portar varios valores (la fuente puede combinar entidades, los
     semas son un conjunto): esos se comparan por Jaccard, y los simples, por
     coincidencia exacta.
@@ -132,18 +132,17 @@ def build_features(
     """Rasgos de cada simulacro: componente → conjunto de valores.
 
     Los valores se normalizan y se prefijan con su componente, así el mismo
-    slug en dos componentes distintos no se confunde al indexar. Un
-    componente sin valor queda como conjunto vacío: no aporta ni resta.
+    slug en dos componentes distintos no se confunde al indexar. Se ignoran
+    los marcadores explícitos de falta de información, que no constituyen
+    coincidencias narrativas. Los campos alternativos se buscan por fila.
     """
     nombres = _validar(componentes)
-    columnas = {n: _columna(df, COMPONENTES[n]) for n in nombres}
     registros = df.to_dict(orient="records")
     out: list[dict[str, frozenset[str]]] = []
     for r in registros:
         rasgos: dict[str, frozenset[str]] = {}
         for nombre in nombres:
-            col = columnas[nombre]
-            valores = _valores(r.get(col)) if col else []
+            valores = _valores(_celda(r, COMPONENTES[nombre].columnas))
             rasgos[nombre] = frozenset(f"{nombre}={v}" for v in valores)
         out.append(rasgos)
     return out
@@ -238,7 +237,6 @@ def perfil_grupos(
     if not grupos:
         return pd.DataFrame(columns=["grupo", "simulacros"])
     nombres = _validar(componentes)
-    columnas = {n: _columna(df, COMPONENTES[n]) for n in nombres}
     registros = df.to_dict(orient="records")
 
     por_grupo: dict[int, list[dict[str, Any]]] = {}
@@ -250,10 +248,9 @@ def perfil_grupos(
     for grupo, items in sorted(por_grupo.items()):
         fila: dict[str, Any] = {"grupo": grupo, "simulacros": len(items)}
         for nombre in nombres:
-            col = columnas[nombre]
             counts: Counter = Counter()
             for r in items:
-                counts.update(_valores(r.get(col)) if col else [])
+                counts.update(_valores(_celda(r, COMPONENTES[nombre].columnas)))
             fila[nombre] = ", ".join(f"{v} ({n})" for v, n in counts.most_common(top))
         filas.append(fila)
     return pd.DataFrame(filas).sort_values("simulacros", ascending=False).reset_index(drop=True)
@@ -387,13 +384,37 @@ def _columna(df: pd.DataFrame, comp: Componente) -> str | None:
     return next((c for c in comp.columnas if c in df.columns), None)
 
 
+# Estos textos representan falta de evidencia, no valores narrativos.
+# No se excluyen categorías legítimas como "afórica" o "indeterminada".
+_VALORES_AUSENTES = frozenset(
+    {
+        "ausente",
+        "no identificado",
+        "no identificada",
+        "no se identifica",
+        "no se identifican",
+        "sin identificar",
+        "sin información",
+        "sin informacion",
+        "sin datos",
+        "n/a",
+        "nan",
+        "null",
+        "none",
+        "-",
+    }
+)
+
+
 def _valores(celda: Any) -> list[str]:
     """Valores normalizados de una celda, sea escalar o colección.
 
     Las cadenas con `; ` se parten: es como la capa de datos junta los
     referentes de una fuente que combina entidades.
     """
-    if celda is None or (isinstance(celda, float) and pd.isna(celda)):
+    if celda is None or (
+        not isinstance(celda, (list, tuple, set, frozenset, str)) and pd.isna(celda)
+    ):
         return []
     if isinstance(celda, (list, tuple, set, frozenset)):
         crudos: Iterable[Any] = celda
@@ -402,7 +423,7 @@ def _valores(celda: Any) -> list[str]:
     out: list[str] = []
     for v in crudos:
         s = str(v).strip().lower()
-        if s and s not in out:
+        if s and s not in _VALORES_AUSENTES and s not in out:
             out.append(s)
     return out
 

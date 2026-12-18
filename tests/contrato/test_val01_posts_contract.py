@@ -40,7 +40,11 @@ def _emotion(
         "emo": tipo,
         "fuem": fuem,
         "fue": fue,
-        "modo": modo,
+        "est": (
+            modo
+            if modo in {"realizada", "no_realizada", "disposicional", "indeterminada"}
+            else "no_realizada"
+        ),
         "conf": conf,
     }
 
@@ -83,7 +87,7 @@ def test_emotions_pass2_keeps_open_labels_until_normalize_stage() -> None:
     ]
 
 
-def _characterization(tipo: str) -> dict[str, str]:
+def _characterization(tipo: str) -> dict[str, object]:
     return {
         "foria": "disforico",
         "foria_justificacion": "El hartazgo tiene valencia negativa.",
@@ -96,6 +100,7 @@ def _characterization(tipo: str) -> dict[str, str]:
         "tipo_atribucion": tipo,
         "tipo_atribucion_justificacion": "El hablante usa 'siento que'.",
         "temporalidad": "contemporanea",
+        "hipotetica": False,
         "temporalidad_justificacion": "Se presenta como estado actual.",
         "aspecto": "perfectivo",
         "aspecto_justificacion": "La forma 'se hartó' presenta resultado.",
@@ -104,7 +109,7 @@ def _characterization(tipo: str) -> dict[str, str]:
 
 def test_characterizer_cannot_autoattribute_to_third_party() -> None:
     agent = object.__new__(CharacterizerAgent)
-    agent._enunciador = "@caverno.bsky.social"
+    agent._enunciador = "@autora.bsky.social"
     item = CaracterizacionBatchItemSchema(
         unit_idx=0,
         caracterizacion=_characterization("auto_atribucion"),
@@ -146,7 +151,7 @@ class _PostsRepo:
         if post_id == "respuesta":
             return {"en_respuesta_a": "raiz", "autor_handle": "reply.bsky.social"}
         if post_id == "raiz":
-            return {"en_respuesta_a": None, "autor_handle": "caverno.bsky.social"}
+            return {"en_respuesta_a": None, "autor_handle": "autora.bsky.social"}
         return None
 
 
@@ -154,7 +159,7 @@ def test_reply_target_comes_from_thread_relation_not_from_textual_mention() -> N
     target = reply_target("respuesta", _PostsRepo())
 
     assert target == {
-        "actor": "@caverno.bsky.social",
+        "actor": "@autora.bsky.social",
         "tipo": "destinatario_mencionado",
         "justificacion": "Cuenta autora del post al que responde directamente.",
     }
@@ -177,11 +182,11 @@ def _mapped_emotions(
 def test_agradezco_is_gratitude_not_hope_of_the_post_author() -> None:
     mapped = _mapped_emotions(
         text=("Agradezco estos mensajes de esperanza, porque de momento, carezco."),
-        enunciador="@kualka.bsky.social",
+        enunciador="@vecina.bsky.social",
         emociones=[
             _emotion(
                 tipo="esperanza",
-                exp="@kualka.bsky.social",
+                exp="@vecina.bsky.social",
                 expm="Agradezco",
                 conf=3,
             )
@@ -189,18 +194,18 @@ def test_agradezco_is_gratitude_not_hope_of_the_post_author() -> None:
     )
 
     assert [(e["tipo_emocion"], e["experienciador"]) for e in mapped] == [
-        ("gratitud", "@kualka.bsky.social")
+        ("gratitud", "@vecina.bsky.social")
     ]
 
 
 def test_hope_contained_in_messages_requires_another_experiencer() -> None:
     mapped = _mapped_emotions(
         text=("Agradezco estos mensajes de esperanza, porque de momento, carezco."),
-        enunciador="@kualka.bsky.social",
+        enunciador="@vecina.bsky.social",
         emociones=[
             _emotion(
                 tipo="gratitud",
-                exp="@kualka.bsky.social",
+                exp="@vecina.bsky.social",
                 expm="Agradezco",
                 conf=3,
             ),
@@ -214,7 +219,7 @@ def test_hope_contained_in_messages_requires_another_experiencer() -> None:
     )
 
     assert [(e["tipo_emocion"], e["experienciador"]) for e in mapped] == [
-        ("gratitud", "@kualka.bsky.social"),
+        ("gratitud", "@vecina.bsky.social"),
         ("esperanza", "quienes enviaron los mensajes"),
     ]
 
@@ -222,11 +227,11 @@ def test_hope_contained_in_messages_requires_another_experiencer() -> None:
 def test_siento_que_does_not_create_an_emotion_from_siento() -> None:
     mapped = _mapped_emotions(
         text=("Siento que hay un punto de quiebre. El pueblo se hartó. Espero no equivocarme."),
-        enunciador="@caverno.bsky.social",
+        enunciador="@autora.bsky.social",
         emociones=[
             _emotion(
                 tipo="ansiedad",
-                exp="@caverno.bsky.social",
+                exp="@autora.bsky.social",
                 expm="Siento",
                 conf=3,
             ),
@@ -238,7 +243,7 @@ def test_siento_que_does_not_create_an_emotion_from_siento() -> None:
             ),
             _emotion(
                 tipo="esperanza",
-                exp="@caverno.bsky.social",
+                exp="@autora.bsky.social",
                 expm="Espero",
                 conf=4,
             ),
@@ -248,14 +253,14 @@ def test_siento_que_does_not_create_an_emotion_from_siento() -> None:
     assert [e["tipo_emocion"] for e in mapped] == ["hartazgo", "esperanza"]
     assert mapped[0]["experienciador"] == "El pueblo"
     assert mapped[0]["experienciador_marca"] == "El pueblo"
-    assert mapped[1]["experienciador"] == "@caverno.bsky.social"
+    assert mapped[1]["experienciador"] == "@autora.bsky.social"
     assert mapped[1]["experienciador_marca"] == "Espero"
 
 
 def test_ojala_resolves_author_and_collapses_spurious_ambiguity() -> None:
     mapped = _mapped_emotions(
         text="Ojalá. Creo que hay una acumulación importante de hartazgo.",
-        enunciador="@cali2027.bsky.social",
+        enunciador="@campana2027.bsky.social",
         emociones=[
             _emotion(tipo="ansiedad", exp="el hablante", expm="Ojalá", conf=1),
             _emotion(tipo="esperanza", exp="el hablante", expm="Ojalá", conf=1),
@@ -265,18 +270,18 @@ def test_ojala_resolves_author_and_collapses_spurious_ambiguity() -> None:
 
     assert len(mapped) == 1
     assert mapped[0]["tipo_emocion"] == "esperanza"
-    assert mapped[0]["experienciador"] == "@cali2027.bsky.social"
+    assert mapped[0]["experienciador"] == "@campana2027.bsky.social"
     assert mapped[0]["tipo_configuracion"] == "cualificacion_por_indicadores_cognitivos"
 
 
 def test_cansadisimo_uses_explicit_adjectival_state_configuration() -> None:
     mapped = _mapped_emotions(
         text="Estoy cansadísimo de los potenciales.",
-        enunciador="@neonknightoa.bsky.social",
+        enunciador="@lector.bsky.social",
         emociones=[
             _emotion(
                 tipo="hartazgo",
-                exp="@neonknightoa.bsky.social",
+                exp="@lector.bsky.social",
                 expm="Estoy",
                 conf=5,
             )
@@ -288,14 +293,14 @@ def test_cansadisimo_uses_explicit_adjectival_state_configuration() -> None:
 
 def test_characterizer_treats_ojala_as_self_attribution_of_author() -> None:
     agent = object.__new__(CharacterizerAgent)
-    agent._enunciador = "@cali2027.bsky.social"
+    agent._enunciador = "@campana2027.bsky.social"
     item = CaracterizacionBatchItemSchema(
         unit_idx=0,
         caracterizacion=_characterization("sin_atribucion"),
     )
     row = pd.Series(
         {
-            "experienciador": "@cali2027.bsky.social",
+            "experienciador": "@campana2027.bsky.social",
             "experienciador_marca": "Ojalá",
         }
     )
@@ -309,17 +314,17 @@ def test_characterizer_treats_ojala_as_self_attribution_of_author() -> None:
 def test_carecer_de_esperanza_does_not_create_tristeza() -> None:
     mapped = _mapped_emotions(
         text="Agradezco estos mensajes de esperanza, porque de momento, carezco.",
-        enunciador="@kualka.bsky.social",
+        enunciador="@vecina.bsky.social",
         emociones=[
             _emotion(
                 tipo="gratitud",
-                exp="@kualka.bsky.social",
+                exp="@vecina.bsky.social",
                 expm="Agradezco",
                 conf=3,
             ),
             _emotion(
                 tipo="tristeza",
-                exp="@kualka.bsky.social",
+                exp="@vecina.bsky.social",
                 expm="carezco",
                 fuem="esperanza",
                 fue="esperanza",
@@ -356,18 +361,18 @@ def test_espero_collapses_interest_and_uses_the_literal_first_person_verb() -> N
     assert mapped[0]["tipo_emocion"] == "esperanza"
     assert mapped[0]["experienciador"] == "@ruben24.bsky.social"
     assert mapped[0]["experienciador_marca"] == "Espero"
-    assert mapped[0]["modo_existencia"] == "realizada"
+    assert mapped[0]["estatuto_realizacion"] == "realizada"
     assert mapped[0]["tipo_configuracion"] == "ordenado_alrededor_de_verbos_psicologicos"
 
 
 def test_conditional_belief_normalizes_detected_distrust() -> None:
     mapped = _mapped_emotions(
         text=("Cuando vea acciones, lo voy a creer. Estoy cansadísimo de los potenciales."),
-        enunciador="@neonknightoa.bsky.social",
+        enunciador="@lector.bsky.social",
         emociones=[
             _emotion(
                 tipo="desconfianza",
-                exp="@neonknightoa.bsky.social",
+                exp="@lector.bsky.social",
                 expm="voy a creer",
                 fuem="acciones",
                 fue="acciones",
@@ -375,7 +380,7 @@ def test_conditional_belief_normalizes_detected_distrust() -> None:
             ),
             _emotion(
                 tipo="hartazgo",
-                exp="@neonknightoa.bsky.social",
+                exp="@lector.bsky.social",
                 expm="Estoy",
                 fuem="los potenciales",
                 fue="los potenciales",
@@ -387,7 +392,7 @@ def test_conditional_belief_normalizes_detected_distrust() -> None:
     assert [e["tipo_emocion"] for e in mapped] == ["desconfianza", "hartazgo"]
     assert mapped[0]["experienciador_marca"] == "lo voy a creer"
     assert mapped[0]["fuente_marca"] == "acciones"
-    assert mapped[0]["modo_existencia"] == "realizada"
+    assert mapped[0]["estatuto_realizacion"] == "realizada"
 
 
 def test_siento_que_post_drops_surprise_and_preserves_independent_emotions() -> None:
@@ -396,11 +401,11 @@ def test_siento_que_post_drops_surprise_and_preserves_independent_emotions() -> 
             "Siento que hay un punto de quiebre con éstos soretes ultraderechistas. "
             "El pueblo se hartó. Espero no equivocarme"
         ),
-        enunciador="@caverno.bsky.social",
+        enunciador="@autora.bsky.social",
         emociones=[
             _emotion(
                 tipo="sorpresa",
-                exp="@caverno.bsky.social",
+                exp="@autora.bsky.social",
                 expm="Siento que hay un punto de quiebre",
                 fuem="punto de quiebre",
                 fue="punto de quiebre",
@@ -414,7 +419,7 @@ def test_siento_que_post_drops_surprise_and_preserves_independent_emotions() -> 
             ),
             _emotion(
                 tipo="esperanza",
-                exp="@caverno.bsky.social",
+                exp="@autora.bsky.social",
                 expm="Espero",
                 conf=4,
             ),
@@ -424,12 +429,12 @@ def test_siento_que_post_drops_surprise_and_preserves_independent_emotions() -> 
     assert [e["tipo_emocion"] for e in mapped] == ["hartazgo", "esperanza"]
     assert mapped[0]["experienciador"] == "El pueblo"
     assert mapped[0]["tipo_configuracion"] == "ordenado_alrededor_de_verbos_psicologicos"
-    assert mapped[1]["experienciador"] == "@caverno.bsky.social"
+    assert mapped[1]["experienciador"] == "@autora.bsky.social"
 
 
 def test_characterizer_treats_explicit_third_party_hartarse_as_heteroattribution() -> None:
     agent = object.__new__(CharacterizerAgent)
-    agent._enunciador = "@caverno.bsky.social"
+    agent._enunciador = "@autora.bsky.social"
     item = CaracterizacionBatchItemSchema(
         unit_idx=0,
         caracterizacion=_characterization("sin_atribucion"),
@@ -458,11 +463,11 @@ def test_context_only_actor_mark_is_sanitized_and_spurious_author_readings_are_d
             "el país salió con la bandera de la soberanía pueden ser la gota que "
             "colme la paciencia."
         ),
-        enunciador="@cali2027.bsky.social",
+        enunciador="@campana2027.bsky.social",
         emociones=[
             _emotion(
                 tipo="esperanza",
-                exp="@cali2027.bsky.social",
+                exp="@campana2027.bsky.social",
                 expm="Ojalá",
                 fuem="no identificado",
                 fue="no identificado",
@@ -478,7 +483,7 @@ def test_context_only_actor_mark_is_sanitized_and_spurious_author_readings_are_d
             ),
             _emotion(
                 tipo="ira",
-                exp="@cali2027.bsky.social",
+                exp="@campana2027.bsky.social",
                 expm="no identificado",
                 fuem="los intentos por disimular el cipayismo",
                 fue="los intentos por disimular el cipayismo",
@@ -486,7 +491,7 @@ def test_context_only_actor_mark_is_sanitized_and_spurious_author_readings_are_d
             ),
             _emotion(
                 tipo="esperanza",
-                exp="@cali2027.bsky.social",
+                exp="@campana2027.bsky.social",
                 expm="no identificado",
                 fuem="la gota que colme la paciencia",
                 fue="la gota que colme la paciencia",
@@ -573,7 +578,7 @@ def test_explicit_third_party_emotion_survives_a_cognitive_matrix() -> None:
 
 def test_characterizer_marks_inferred_conditional_distrust_as_unattributed() -> None:
     agent = object.__new__(CharacterizerAgent)
-    agent._enunciador = "@neonknightoa.bsky.social"
+    agent._enunciador = "@lector.bsky.social"
     item = CaracterizacionBatchItemSchema(
         unit_idx=0,
         caracterizacion=_characterization("auto_atribucion"),
@@ -581,7 +586,7 @@ def test_characterizer_marks_inferred_conditional_distrust_as_unattributed() -> 
     row = pd.Series(
         {
             "frase": "Cuando vea acciones, lo voy a creer.",
-            "experienciador": "@neonknightoa.bsky.social",
+            "experienciador": "@lector.bsky.social",
             "experienciador_marca": "lo voy a creer",
             "tipo_configuracion": "cualificacion_por_indicadores_cognitivos",
         }
@@ -594,7 +599,7 @@ def test_characterizer_marks_inferred_conditional_distrust_as_unattributed() -> 
 
 def test_characterizer_marks_explicit_third_party_emotion_as_heteroattribution() -> None:
     agent = object.__new__(CharacterizerAgent)
-    agent._enunciador = "@caverno.bsky.social"
+    agent._enunciador = "@autora.bsky.social"
     item = CaracterizacionBatchItemSchema(
         unit_idx=0,
         caracterizacion=_characterization("auto_atribucion"),
@@ -615,7 +620,7 @@ def test_characterizer_marks_explicit_third_party_emotion_as_heteroattribution()
 
 def test_characterizer_context_only_experiencer_has_no_explicit_attribution() -> None:
     agent = object.__new__(CharacterizerAgent)
-    agent._enunciador = "@cali2027.bsky.social"
+    agent._enunciador = "@campana2027.bsky.social"
     item = CaracterizacionBatchItemSchema(
         unit_idx=0,
         caracterizacion=_characterization("hetero_atribucion"),

@@ -1,0 +1,40 @@
+{
+  "version": "v1",
+  "descripcion": "Relaciones entre posiciones que los informes señalan para leer de cerca. Señalan, no interpretan. Con «activa»: false una regla no se usa. En «par_de_objetos», «a_favor» y «en_contra» son palabras que debe contener el objeto valorado.",
+  "reglas": [
+    {
+      "nombre": "Valora lo mismo de dos maneras",
+      "tipo": "mismo_objeto",
+      "activa": true,
+      "texto": "{quien} valora «{objeto}» a favor y en contra."
+    },
+    {
+      "nombre": "Se divide ante un mismo actor",
+      "tipo": "mismo_referente",
+      "activa": true,
+      "texto": "{quien} valora a favor «{a_favor}» y en contra «{en_contra}»: en los dos interviene {referente}."
+    },
+    {
+      "nombre": "Emoción y posición en sentidos opuestos",
+      "tipo": "emocion_contraria",
+      "activa": true,
+      "texto": "{quien} valora {valora} «{objeto}» en una frase donde siente {emocion}."
+    },
+    {
+      "nombre": "Ejemplo: mercado y Estado",
+      "tipo": "par_de_objetos",
+      "activa": false,
+      "a_favor": [
+        "mercado",
+        "empresas",
+        "inversión"
+      ],
+      "en_contra": [
+        "Estado",
+        "regulación",
+        "impuestos"
+      ],
+      "texto": "{quien} valora a favor «{a_favor}» y en contra «{en_contra}»: puede haber una oposición entre mercado y Estado."
+    }
+  ]
+}

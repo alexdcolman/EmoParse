@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posicionamientos — EmoParse</title>
+<meta name="description" content="Quién valora qué, a favor o en contra, y con qué palabras: qué registra el análisis, ejemplos reales, cómo correrlo y cuánto confiar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans+Condensed:wght@400;600&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/estilo.css">
+</head>
+<body>
+<a class="saltar" href="#principal">Ir al contenido</a>
+
+<div class="hoja">
+
+  <header class="masthead">
+    <h1 class="titulo"><a href="index.html">EmoParse</a></h1>
+    <p class="bajada">Análisis semiótico de emociones en discursos</p>
+    <p class="sello"><span>v0.8.0</span><span>Beta</span><span>Licencia MIT</span></p>
+  </header>
+
+  <nav class="nav" aria-label="Navegación del sitio">
+    <h2>Secciones</h2>
+    <ul>
+      <li><a href="index.html">Portada</a></li>
+      <li><a href="enfoque.html">El enfoque</a></li>
+      <li><a href="pipeline.html">Cómo funciona</a></li>
+      <li><a href="periodistico.html">Artículos</a></li>
+      <li><a href="digital.html">Posts y redes</a></li>
+      <li><a href="posicionamientos.html" aria-current="page">Posicionamientos</a></li>
+      <li><a href="tablero.html">El tablero</a></li>
+      <li><a href="empezar.html">Empezar</a></li>
+      <li><a href="comandos.html">Comandos</a></li>
+      <li><a href="glosario.html">Glosario</a></li>
+    </ul>
+    <h2>En esta página</h2>
+    <ol class="indice">
+      <li><a href="#que-es"><span class="num">1</span>Qué registra</a></li>
+      <li><a href="#ejemplos"><span class="num">2</span>Tres casos reales</a></li>
+      <li><a href="#ver"><span class="num">3</span>Verlo en el tablero</a></li>
+      <li><a href="#correr"><span class="num">4</span>Analizar un corpus propio</a></li>
+      <li><a href="#revisar"><span class="num">5</span>Revisar y leer</a></li>
+      <li><a href="#confianza"><span class="num">6</span>Cuánto confiar</a></li>
+    </ol>
+    <h2>Repositorio</h2>
+    <ul>
+      <li><a href="https://github.com/alexdcolman/EmoParse">Código en GitHub</a></li>
+    </ul>
+  </nav>
+
+  <main class="cuerpo" id="principal">
+  <div class="contenido">
+
+    <h1>Posicionamientos</h1>
+
+    <p class="entradilla">Quién valora qué, a favor o en contra, y con qué palabras. Es un análisis
+    optativo que se suma a una corrida y se lee junto con las emociones.</p>
+
+    <h2 id="que-es"><span class="num">1</span>Qué registra</h2>
+
+    <p>Una emoción responde quién siente qué, y ante qué. Una <span class="term">posición</span>
+    responde otra pregunta: qué se presenta como bueno, deseable o acertado, y qué como malo, dañino
+    o equivocado. Las dos pueden ir juntas o separadas. «Me indigna el aumento» trae una emoción y una
+    posición; «el aumento es injustificado» trae una posición sin que nadie diga lo que siente.</p>
+
+    <p>Cada posición tiene cinco datos.</p>
+
+    <dl class="defs">
+      <dt>Quién valora</dt>
+      <dd>Puede ser quien enuncia o una voz citada. Cuando el texto no permite saberlo, queda como
+      indeterminado.</dd>
+
+      <dt>Qué se valora</dt>
+      <dd>El objeto: una medida, una persona, un hecho, una idea. No hay lista previa; sale del
+      texto.</dd>
+
+      <dt>Orientación</dt>
+      <dd>A favor, en contra o ambivalente.</dd>
+
+      <dt>Evidencia</dt>
+      <dd>Las palabras del texto que la sostienen. Son siempre literales: el modelo no puede escribir
+      otras.</dd>
+
+      <dt>Justificación</dt>
+      <dd>Por qué esas palabras expresan una valoración, en una oración.</dd>
+    </dl>
+
+    <h2 id="ejemplos"><span class="num">2</span>Tres casos reales</h2>
+
+    <p>Los tres salen de una evaluación con textos que el sistema no había visto. El resultado es el
+    que dio el programa, sin retoques.</p>
+
+    <h3>Una voz, tres objetos</h3>
+
+    <p>En un discurso presidencial de octubre de 2026 sobre el tipo de cambio, el párrafo rechaza la
+    devaluación dos veces, por razones distintas, y después propone otro
+    camino.<a class="nref" href="#n1" id="r1">1</a></p>
+
+    <div class="tabla-caja">
+    <table>
+      <thead><tr><th>Quién</th><th>Qué se valora</th><th>Orientación</th><th>Palabras del texto</th></tr></thead>
+      <tbody>
+        <tr><td>quien enuncia</td><td>devaluar para ser competitivos</td><td class="dato">en contra</td><td>«si devaluar sirviera para ser competitivos…»</td></tr>
+        <tr><td>quien enuncia</td><td>la devaluación</td><td class="dato">en contra</td><td>«una propuesta cortoplacista»</td></tr>
+        <tr><td>quien enuncia</td><td>mejorar la competitividad con menos impuestos, menos regulaciones y más infraestructura</td><td class="dato">a favor</td><td>«La única forma en mejorar la competitividad»</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>El primer rechazo está en una ironía: la frase plantea un caso imposible para mostrar que la
+    premisa es falsa. Ninguna palabra suelta lo dice.</p>
+
+    <h3>Dos voces sobre lo mismo</h3>
+
+    <p>Una entrevista periodística habla de una película. La opinión de quien escribe y la de la actriz
+    entrevistada están en el mismo párrafo.<a class="nref" href="#n2" id="r2">2</a></p>
+
+    <div class="tabla-caja">
+    <table>
+      <thead><tr><th>Quién</th><th>Qué se valora</th><th>Orientación</th><th>Palabras del texto</th></tr></thead>
+      <tbody>
+        <tr><td>quien enuncia</td><td>la película</td><td class="dato">en contra</td><td>«la desafortunada película»</td></tr>
+        <tr><td>la actriz</td><td>la película</td><td class="dato">en contra</td><td>«no siente que tenga ninguna relación»</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>Coinciden en la orientación y se registran por separado. Sin esa distinción, el diario y la
+    actriz quedarían contados como una sola voz.</p>
+
+    <h3>Un caso donde se equivoca</h3>
+
+    <p>Una nota abre un párrafo con una cita larga entre comillas, «El clima es muy difícil, riguroso»,
+    y recién al final aclara que alguien «confesó» eso, sin nombrarlo.<a class="nref" href="#n3" id="r3">3</a></p>
+
+    <div class="tabla-caja">
+    <table>
+      <thead><tr><th>Quién</th><th>Qué se valora</th><th>Orientación</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>quien enuncia</td><td>el clima</td><td class="dato">en contra</td><td>Error: lo dice la persona entrevistada.</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>El objeto y la orientación están bien; la voz, mal. Los dos errores de la evaluación fueron de
+    este tipo: cuando quien habla está elidido o no tiene nombre, la posición puede quedar a cargo de
+    otro. Al revisar conviene mirar primero las citas.</p>
+
+    <h2 id="ver"><span class="num">3</span>Verlo en el tablero</h2>
+
+    <p>El repositorio trae un ejemplo ya analizado: doce párrafos de discursos oficiales de 2026. No
+    hace falta placa de video ni descargar un modelo. Con el
+    <a href="empezar.html#instalar">programa instalado</a>, desde su carpeta:</p>
+
+<pre><code><span class="c"># 1. Crear una corrida con los doce textos</span>
+emoparse run --config config.example.yaml \
+  --input data/ejemplos/posicionamientos/discursos.csv \
+  --genre discurso_presidencial --run-id ejemplo --prepare-only
+
+<span class="c"># 2. Sumarle las posiciones</span>
+emoparse valorar --db runs/ejemplo.sqlite \
+  --importar data/ejemplos/posicionamientos/resultados
+
+<span class="c"># 3. Abrir el tablero</span>
+emoparse app</code></pre>
+
+    <p>En la barra lateral, elegir la corrida <code>ejemplo</code> y entrar a <em>Posicionamientos,
+    Qué se valora</em>.</p>
+
+    <figure>
+      <div class="marco">
+        <img src="assets/img/que-se-valora.png" alt="Página «Qué se valora»: barras hacia la izquierda para lo valorado en contra y hacia la derecha para lo valorado a favor, con filtros por quién valora, orientación y revisión.">
+      </div>
+      <figcaption><span class="fnum">Figura 8.</span> El ejemplo incluido. Cada fila es un objeto; a la izquierda del eje, las posiciones en contra, y a la derecha, las posiciones a favor.</figcaption>
+    </figure>
+
+    <h2 id="correr"><span class="num">4</span>Analizar un corpus propio</h2>
+
+    <p>El análisis usa Gemma 4 31B, un modelo de unos 19 GB, mediante el programa
+    <code>llama-server</code>. Necesita una placa de video de 24 GB y tarda cerca de un minuto por
+    unidad. Si se corta, la misma orden continúa donde quedó.</p>
+
+<pre><code><span class="c"># Una sola vez: instala el analizador sintáctico</span>
+python -m emoparse.valoracion preparar
+
+<span class="c"># Probar con diez unidades y, si está bien, repetir sin --maximo</span>
+emoparse valorar --db runs/MI_CORRIDA.sqlite \
+  --binario ~/tools/llama.cpp/build/bin/llama-server --maximo 10</code></pre>
+
+    <p>El recorrido completo, desde la descarga del modelo hasta la revisión, está en el
+    <a href="https://github.com/alexdcolman/EmoParse/blob/main/tutorial/tutorial_posicionamientos.md">instructivo
+    de posicionamientos</a>.</p>
+
+    <h2 id="revisar"><span class="num">5</span>Revisar y leer los resultados</h2>
+
+    <p>La revisión muestra el texto con la evidencia resaltada y el objeto subrayado. Cada posición se
+    acepta, se corrige o se rechaza, y se puede agregar una que falte copiando las palabras del texto.
+    Lo que propuso el modelo se conserva aparte.</p>
+
+    <figure>
+      <div class="marco">
+        <img src="assets/img/revisar-posicionamientos.png" alt="Página «Revisar posicionamientos»: a la izquierda, el texto con la evidencia resaltada y el objeto subrayado; a la derecha, una ficha por posición con botones para aceptar, rechazar o corregir.">
+      </div>
+      <figcaption><span class="fnum">Figura 9.</span> Revisión de posiciones. El número une cada ficha con su lugar en el texto.</figcaption>
+    </figure>
+
+    <p>Con eso se pueden leer tres relaciones más:</p>
+
+    <dl class="defs">
+      <dt>Coincidencias y conflictos</dt>
+      <dd>Une a quienes valoran los mismos objetos, igual o al revés. Depende de que cada objeto tenga
+      un solo nombre: «el ajuste» y «el plan de ajuste» se juntan en <em>Revisar, Objetos</em>.</dd>
+
+      <dt>Emoción y posición</dt>
+      <dd>Qué emociones aparecen en las frases donde se valora a favor o en contra. Que compartan la
+      frase no prueba que la emoción se dirija a ese objeto.</dd>
+
+      <dt>Quién interviene en el objeto</dt>
+      <dd>Un objeto puede nombrar a alguien sin valorarlo: en «la gestión de la crisis que hizo el
+      Gobierno», el Gobierno interviene y lo valorado es la gestión.</dd>
+    </dl>
+
+    <figure>
+      <div class="marco">
+        <img src="assets/img/coincidencias.png" alt="Página «Coincidencias y conflictos»: una red con líneas continuas entre cuentas que coinciden y discontinuas entre las que se enfrentan, y debajo una matriz de objetos por cuenta.">
+      </div>
+      <figcaption><span class="fnum">Figura 10.</span> Coincidencias y conflictos entre cuentas. Corpus de demostración, con textos y cuentas ficticios.</figcaption>
+    </figure>
+
+    <h2 id="confianza"><span class="num">6</span>Cuánto se puede confiar</h2>
+
+    <p>Se evaluó con 36 unidades nuevas, doce por género. Esos textos contenían 74 valoraciones: el
+    módulo encontró 63, el 85&nbsp;%, y se equivocó en 2 de las 78 posiciones que
+    propuso.<a class="nref" href="#n4" id="r4">4</a></p>
+
+    <p>Los límites conocidos son tres:</p>
+
+    <ul>
+      <li>La voz, cuando quien habla no está nombrado, como en el caso de arriba.</li>
+      <li>El objeto, que a veces queda más amplio que lo valorado. En «teníamos una de las economías
+      más cerradas del mundo», registra «Argentina» en lugar de «la economía cerrada».</li>
+      <li>Las omisiones. En un párrafo que elogia el tango, la música y el mate, sólo registró el
+      mate.</li>
+    </ul>
+
+    <p>Un objeto que no figura en los resultados puede estar en el corpus. Para afirmar que algo no se
+    valora hace falta leer los textos.</p>
+
+    <div class="notas">
+      <h2>Notas</h2>
+      <ol>
+        <li id="n1">Discurso en la Argentina Oil &amp; Gas Expo, Neuquén, 19 de octubre de 2026, según Casa
+        Rosada. Es el texto <code>discurso-05</code> del ejemplo incluido.
+        <a href="#r1">↩</a></li>
+        <li id="n2"><a href="https://www.pagina12.com.ar/2026/11/16/rosa-salazar-hombre-o-mujer-todos-somos-victimas-de-esta-maquina/">Entrevista
+        a Rosa Salazar</a>, Página/12, 16 de noviembre de 2026. El programa registró otras tres
+        posiciones de quien escribe en ese párrafo. <a href="#r2">↩</a></li>
+        <li id="n3"><a href="https://www.pagina12.com.ar/694266-volver-a-las-islas-una-experiencia-movilizadora-con-una-opti/">Volver
+        a las islas</a>, Página/12, 12 de diciembre de 2023. <a href="#r3">↩</a></li>
+        <li id="n4">La revisión de esos resultados fue asistida por un modelo y no equivale a una
+        anotación humana independiente. La configuración se eligió después de ver los resultados, así
+        que la cifra puede ser algo optimista. <a href="#r4">↩</a></li>
+      </ol>
+    </div>
+
+  </div>
+  </main>
+
+  <footer class="pie">
+    <div>
+      <h2>Proyecto</h2>
+      <p>EmoParse se desarrolla en el marco de una investigación sobre análisis automático de
+      emociones en discursos.</p>
+      <p><a href="https://github.com/alexdcolman/EmoParse">github.com/alexdcolman/EmoParse</a></p>
+    </div>
+    <div>
+      <h2>Autoría</h2>
+      <p><a href="https://independent.academia.edu/AlexColman1">Alex Colman</a></p>
+      <p>alexdcolman@gmail.com</p>
+    </div>
+    <div>
+      <h2>Licencia</h2>
+      <p>MIT. Si se usa en una publicación, una referencia al repositorio ayuda a sostener
+      el proyecto.</p>
+    </div>
+  </footer>
+
+</div>
+<script src="assets/js/figuras.js"></script>
+</body>
+</html>

@@ -175,7 +175,7 @@ def get_genre() -> Genre:
             "hashtag_semiotics": 6,
             "tecno_usage": 3,
         },
-        summarizer=False,
+        summarizer=True,
         # El pase 2 relee cada frase con las anteriores como contexto: en un
         # tuit, que es una sola unidad, no hay contexto previo que aportar.
         stages_invalidas=("emotions_pass2",),

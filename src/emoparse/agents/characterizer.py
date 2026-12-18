@@ -40,6 +40,7 @@ class CharacterizerAgent(BaseBatchAgent[ListaCaracterizacionBatchSchema]):
         "tipo_atribucion_justificacion",
         "temporalidad",
         "temporalidad_justificacion",
+        "hipotetica",
         "aspecto",
         "aspecto_justificacion",
     )
@@ -100,7 +101,7 @@ class CharacterizerAgent(BaseBatchAgent[ListaCaracterizacionBatchSchema]):
             experienciador = str(row.get("experienciador", ""))
             experienciador_marca = str(row.get("experienciador_marca", ""))
             tipo_emocion = str(row.get("tipo_emocion", ""))
-            modo = str(row.get("modo_existencia", ""))
+            estatuto = str(row.get("estatuto_realizacion") or row.get("modo_existencia", ""))
             tipo_configuracion = str(row.get("tipo_configuracion", ""))
             fuente_marca = str(row.get("fuente_marca", ""))
             fuente_inferencia = str(row.get("fuente_inferencia", ""))
@@ -110,7 +111,7 @@ class CharacterizerAgent(BaseBatchAgent[ListaCaracterizacionBatchSchema]):
                 f"  Experienciador:  {experienciador}\n"
                 f"  Marca experienciador: {experienciador_marca}\n"
                 f"  Tipo emoción:    {tipo_emocion}\n"
-                f"  Modo existencia: {modo}\n"
+                f"  Estatuto realización: {estatuto}\n"
                 f"  Configuración:   {tipo_configuracion}\n"
                 f"  Fuente marca:    {fuente_marca}\n"
                 f"  Fuente inferencia: {fuente_inferencia}\n"
@@ -191,6 +192,7 @@ class CharacterizerAgent(BaseBatchAgent[ListaCaracterizacionBatchSchema]):
             "tipo_atribucion": tipo_atribucion,
             "tipo_atribucion_justificacion": justificacion_atribucion,
             "temporalidad": c.temporalidad,
+            "hipotetica": c.hipotetica,
             "temporalidad_justificacion": c.temporalidad_justificacion,
             "aspecto": c.aspecto,
             "aspecto_justificacion": c.aspecto_justificacion,

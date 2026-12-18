@@ -32,7 +32,7 @@ El género periodístico usa tres posiciones de destinatario:
 - `instancia_blanco`: el público calculado por la estrategia editorial y el ángulo de la nota;
 - `fuente_referente`: una fuente o protagonista que el texto cita, menciona o toma como referencia.
 
-Son hipótesis analíticas. La tab **Enunciación** permite revisarlas antes de continuar con las
+Son hipótesis analíticas. La página **Revisar, Enunciación** permite revisarlas antes de continuar con las
 emociones.
 
 ## Paso 0 — Instalar
@@ -54,7 +54,7 @@ Copiá la configuración de ejemplo y ajustá las rutas de los modelos:
 cp config.example.yaml config.yaml
 ```
 
-![config.yaml](screenshots/articulo_periodistico/1.png)
+Abrí `config.yaml` con un editor de texto y ajustá `path:` a donde descargaste cada modelo.
 
 ## Paso 1 — Conseguir un corpus
 
@@ -91,10 +91,8 @@ y `url`- y, cuando la página las ofrece, `medio`, `seccion`, `volanta`, `subtit
 `agencia`, `epigrafe` e `idioma`. `raw` conserva la evidencia fuente estructurada sin convertirse en
 parte de `contenido`.
 
-Las capturas de este tutorial usan como ejemplo un corpus pequeño de seis artículos `static` de
-Página/12, uno por sección. No hace falta construir un corpus especial para reproducir las vistas.
-
-![corpus periodístico de ejemplo](screenshots/articulo_periodistico/2.png)
+Las capturas de este tutorial usan dos notas ficticias, escritas para la demostración. No hace falta
+un corpus especial para reproducir las páginas.
 
 También podés usar un corpus propio. Como mínimo debe tener `codigo` y `contenido`. Las columnas
 editoriales son opcionales, pero enriquecen la escena y ayudan a revisar la extracción.
@@ -142,7 +140,7 @@ Revisá en el tablero:
 emoparse app
 ```
 
-En **Enunciación**, comprobá especialmente:
+En **Revisar, Enunciación**, comprobá especialmente:
 
 - que la firma figure como enunciador cuando `autoria` está disponible;
 - que el medio no haya sustituido a la firma;
@@ -150,12 +148,12 @@ En **Enunciación**, comprobá especialmente:
 - que los roles de destinatario tengan actores concretos y no etiquetas genéricas;
 - que las voces citadas no se confundan automáticamente con quien escribe.
 
-![tab Enunciación de un artículo](screenshots/articulo_periodistico/4.png)
+![Revisar enunciación](../docs/assets/img/revisar-enunciacion.png)
 
-La tab **Revisión** muestra la metadata editorial con sus etiquetas. La tab **Tabla** mantiene los
-nombres estables del corpus para que las exportaciones sean comparables.
+**Revisar, Emociones** muestra la metadata editorial con sus etiquetas. **Leer y buscar, Tabla**
+mantiene los nombres estables del corpus para que las exportaciones sean comparables.
 
-![tab Revisión con metadata editorial y párrafo](screenshots/articulo_periodistico/5.png)
+![Revisar emociones en una nota](../docs/assets/img/revisar-articulo.png)
 
 ## Paso 4 — Detectar emociones por párrafo
 
@@ -176,11 +174,9 @@ Cada párrafo se analiza como unidad. `actors` es opcional, pero ayuda a present
 fragmento antes de detectar emociones. `explode_emotions` separa cada emoción y crea los primeros
 vínculos entre sus marcas y los referentes.
 
-Antes de seguir, hacé una primera revisión en **Referentes**. En artículos periodísticos es frecuente
+Antes de seguir, hacé una primera revisión en **Revisar, Referentes**. En artículos periodísticos es frecuente
 que una misma entidad aparezca como nombre propio, cargo, institución o pronombre. La vista permite
 recorrer las entidades detectadas y decidir si alguna denominación debe unificarse con otra.
-
-![tab Referentes en el corpus periodístico](screenshots/articulo_periodistico/6.png)
 
 ## Paso 5 — Normalizar y caracterizar
 
@@ -280,20 +276,26 @@ en el párrafo que se está anotando.
 
 ## Paso 7 — Explorar y comparar
 
-En el tablero podés usar:
+Con **Cambiar recorte** podés limitar el tablero a un medio, una sección, una firma o un período. Las
+páginas más útiles para este género son:
 
-- **Curva emocional**, para seguir la distribución de emociones a lo largo de cada artículo;
-- **Por actor**, para comparar qué se atribuye a protagonistas, fuentes y públicos;
-- **Búsqueda**, para localizar marcas, actores o emociones;
-- **Co-ocurrencia**, para ver qué emociones aparecen juntas en un párrafo;
-- **Simulacros**, para reconstruir la relación entre experienciador, emoción y fuente;
-- **Comparar discursos**, para contrastar artículos, secciones o firmas;
-- **Revisión**, para corregir cada unidad con el texto y la metadata editorial a la vista.
+- **Emociones, Evolución**, para seguir la distribución de emociones a lo largo de cada artículo;
+- **Emociones, Quién siente qué**, para comparar qué se atribuye a protagonistas, fuentes y públicos;
+- **Emociones, Perfiles**, para contrastar artículos, secciones o firmas;
+- **Leer y buscar, Buscar**, para localizar marcas, actores o emociones;
+- **Leer y buscar, Simulacros**, para reconstruir la relación entre experienciador, emoción y fuente;
+- **Revisar, Voces citadas**, para comprobar a quién corresponde cada cita;
+- **Informes**, para tener los resultados por escrito, con cada cifra vinculada a sus textos.
+
+En las notas conviven quien escribe y las voces que cita. Para saber qué valora cada una, sumá el
+análisis de posicionamientos: está explicado en su [instructivo](tutorial_posicionamientos.md).
 
 El tablero no reemplaza una lectura cualitativa. Sirve para recorrer un corpus amplio, encontrar
 patrones y volver rápidamente al párrafo que sostiene cada resultado.
 
 ## Paso 8 — Exportar
+
+**Informes** descarga un documento para leer. Para trabajar los datos en otro programa:
 
 ```bash
 emoparse export \

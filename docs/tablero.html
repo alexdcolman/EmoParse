@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>El tablero — EmoParse</title>
-<meta name="description" content="Las vistas del tablero de EmoParse: exploración de resultados, revisión de atribuciones y estado de la corrida.">
+<meta name="description" content="Las secciones del tablero de EmoParse: explorar emociones y posicionamientos, revisar, escribir informes y mejorar el análisis.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans+Condensed:wght@400;600&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -18,7 +18,7 @@
   <header class="masthead">
     <h1 class="titulo"><a href="index.html">EmoParse</a></h1>
     <p class="bajada">Análisis semiótico de emociones en discursos</p>
-    <p class="sello"><span>v0.7.0</span><span>Beta</span><span>Licencia MIT</span></p>
+    <p class="sello"><span>v0.8.0</span><span>Beta</span><span>Licencia MIT</span></p>
   </header>
 
   <nav class="nav" aria-label="Navegación del sitio">
@@ -29,6 +29,7 @@
       <li><a href="pipeline.html">Cómo funciona</a></li>
       <li><a href="periodistico.html">Artículos</a></li>
       <li><a href="digital.html">Posts y redes</a></li>
+      <li><a href="posicionamientos.html">Posicionamientos</a></li>
       <li><a href="tablero.html" aria-current="page">El tablero</a></li>
       <li><a href="empezar.html">Empezar</a></li>
       <li><a href="comandos.html">Comandos</a></li>
@@ -36,11 +37,14 @@
     </ul>
     <h2>En esta página</h2>
     <ol class="indice">
-      <li><a href="#que-es"><span class="num">1</span>Qué es</a></li>
-      <li><a href="#explorar"><span class="num">2</span>Explorar resultados</a></li>
-      <li><a href="#revisar"><span class="num">3</span>Revisar y corregir</a></li>
-      <li><a href="#posts"><span class="num">4</span>Vistas de posts</a></li>
-      <li><a href="#estado"><span class="num">5</span>Estado y comandos</a></li>
+      <li><a href="#que-es"><span class="num">1</span>Cómo está organizado</a></li>
+      <li><a href="#explorar"><span class="num">2</span>Las emociones</a></li>
+      <li><a href="#redes"><span class="num">3</span>Redes y circulación</a></li>
+      <li><a href="#leer"><span class="num">4</span>Leer y buscar</a></li>
+      <li><a href="#revisar"><span class="num">5</span>Revisar y corregir</a></li>
+      <li><a href="#informes"><span class="num">6</span>Informes</a></li>
+      <li><a href="#mejorar"><span class="num">7</span>Mejorar el análisis</a></li>
+      <li><a href="#estado"><span class="num">8</span>Estado y comandos</a></li>
     </ol>
     <h2>Repositorio</h2>
     <ul>
@@ -54,41 +58,69 @@
     <h1>El tablero</h1>
 
     <p class="entradilla">Una aplicación que se abre en el navegador y lee los resultados de cada
-    corrida. Sirve para dos cosas distintas: explorar lo que salió y corregir lo que haga falta. Las
-    correcciones se guardan aparte y se pueden revertir.</p>
+    corrida. Sirve para explorar lo que salió, corregirlo, contarlo por escrito y mejorar los pasos
+    que fallan.</p>
 
-    <h2 id="que-es"><span class="num">1</span>Qué es</h2>
+    <h2 id="que-es"><span class="num">1</span>Cómo está organizado</h2>
 
-    <p>El tablero corre en la misma computadora donde se hizo el análisis y se abre con un comando.
-    Al arrancar, lista todas las corridas disponibles con su estado y el género guardado en cada
-    run, y trabaja sobre la que se seleccione. La lectura de los resultados es de solo lectura: nada de lo que se haga en el tablero
-    modifica el archivo original de la corrida hasta que se lo pida de manera explícita.</p>
+    <p>El tablero corre en la misma computadora donde se hizo el análisis y se abre con
+    <code>emoparse app</code>. A la izquierda se elige la corrida. La portada propone preguntas, y cada
+    una lleva a la página que la responde.</p>
 
     <figure>
       <div class="marco">
-        <img src="assets/img/08-tablero-general.png" alt="Vista general del tablero: el selector de corridas en la barra lateral y las pestañas de exploración arriba.">
+        <img src="assets/img/inicio.png" alt="Portada del tablero: la barra lateral con la corrida y las secciones, y las preguntas agrupadas en Emociones, Posicionamientos, Redes y circulación, y Textos y trabajo.">
       </div>
-      <figcaption><span class="fnum">Figura 8.</span> Vista general, con el selector de corridas al
-      costado y las pestañas de exploración.</figcaption>
+      <figcaption><span class="fnum">Figura 11.</span> La portada. Las capturas de esta página usan corpus de demostración, con textos, personas y cuentas ficticios.</figcaption>
     </figure>
 
-    <h2 id="explorar"><span class="num">2</span>Explorar resultados</h2>
+    <p>Las páginas están agrupadas en ocho secciones:</p>
 
-    <h3>Curva emocional</h3>
+    <dl class="defs">
+      <dt>Emociones</dt>
+      <dd>Cómo cambian, quién las siente, ante qué y cuáles aparecen juntas.</dd>
+      <dt>Posicionamientos</dt>
+      <dd>Qué se valora, a favor o en contra, y quiénes coinciden o se enfrentan. Tiene su
+      <a href="posicionamientos.html">página propia</a>.</dd>
+      <dt>Redes y circulación</dt>
+      <dd>Quién se vincula con quién, hilos, citas, hashtags y marcas del dispositivo.</dd>
+      <dt>Leer y buscar</dt>
+      <dd>Búsqueda en contexto, emociones reconstruidas por completo y tabla con todos los datos.</dd>
+      <dt>Revisar</dt>
+      <dd>Corrección de emociones, referentes, enunciación, deixis, posiciones y objetos.</dd>
+      <dt>Informes</dt>
+      <dd>Los resultados por escrito, con gráficos explicados.</dd>
+      <dt>Taller</dt>
+      <dd>Comparar modelos y corridas, leer y editar los prompts, y ver qué cambió.</dd>
+      <dt>La corrida</dt>
+      <dd>Estado de cada etapa, alertas y armado de comandos.</dd>
+    </dl>
 
-    <p>Un gráfico que recorre el discurso de principio a fin y ubica cada emoción en el punto donde
-    aparece. Las emociones vienen numeradas y ordenadas por su orientación de valor dominante, del
-    lado agradable al desagradable. Se puede filtrar por referente, por rasgo semántico de quien
-    siente o de lo que desencadena, y por cualquiera de las dimensiones de caracterización. El eje
-    horizontal admite posición absoluta o relativa, lo que permite comparar discursos de largo
-    distinto. Se pueden poner dos discursos lado a lado, cada uno con sus propios filtros.</p>
+    <h3>El recorte</h3>
+
+    <p>Todas las páginas miran el mismo <span class="term">recorte</span>: la parte del corpus elegida
+    en <em>Cambiar recorte</em>, arriba a la derecha. Puede ser por fecha, cuenta, hilo, hashtag, medio,
+    sección, tipo de discurso o texto. Se puede guardar con un nombre para volver a usarlo. La cabecera
+    muestra siempre qué recorte está activo.</p>
+
+    <p>Las páginas de emociones tienen además sus propios filtros: quién siente, quién lo atribuye, si
+    la emoción está nombrada o se infiere, si se presenta como realizada, el dominio emocional, la
+    foria, el momento y la dominancia.</p>
+
+    <h2 id="explorar"><span class="num">2</span>Las emociones</h2>
+
+    <h3>Evolución</h3>
+
+    <p>Recorre un texto de principio a fin, o el corpus por fecha. Las barras hacia arriba son
+    emociones eufóricas y las barras hacia abajo, disfóricas; las más altas son las más intensas. La
+    línea resume hacia dónde se inclina cada tramo. Los números marcan los tramos más cargados, y
+    debajo del gráfico están sus textos.</p>
 
     <figure>
       <div class="marco">
-        <img src="assets/img/09-curva.png" alt="Curva emocional: cada emoción ubicada en el punto del discurso donde aparece, coloreada según su orientación de valor, con el panel de filtros al costado.">
+        <img src="assets/img/evolucion.png" alt="Página «Evolución»: tres discursos, uno debajo del otro, con barras eufóricas hacia arriba y disfóricas hacia abajo, una línea de inclinación y tramos numerados.">
       </div>
-      <figcaption><span class="fnum">Figura 9.</span> Curva emocional de un discurso, con las
-      emociones ordenadas por orientación de valor.</figcaption>
+      <figcaption><span class="fnum">Figura 12.</span> Evolución de tres discursos. El primero empieza eufórico, cae con el diagnóstico y cierra del lado eufórico.</figcaption>
     </figure>
 
     <p class="leyenda-foria">
@@ -98,150 +130,179 @@
       <span><i class="f-afo"></i> afórica</span>
     </p>
 
-    <h3>Por actor</h3>
+    <p>Una línea cerca del eje puede significar dos cosas: tramos sin emociones, o tensión entre los dos
+    polos. Las barras permiten distinguirlas. Otra vista de la misma página muestra cada emoción por
+    separado, en el punto donde aparece.</p>
 
-    <p>Una matriz de actores por emociones, donde el color indica la frecuencia, más un gráfico de
-    dispersión que cruza orientación de valor con intensidad. Sirve para ver de un vistazo qué
-    emociones se le atribuyen a cada actor del corpus.</p>
+    <h3>Quién siente qué</h3>
 
-    <h3>Tabla</h3>
-
-    <p>Exploración tabular con filtros encadenados a tres niveles, incluidas las columnas del
-    análisis relacional. En el nivel de discursos, los campos propios del género aparecen con las
-    etiquetas que declara su plugin, sin perder los nombres estables del archivo exportado. Exporta
-    lo filtrado a un archivo de planilla.</p>
-
-    <h3>Búsqueda</h3>
-
-    <p>Busca por texto, con soporte para palabra suelta, frase exacta y término opcional, o por
-    selección de una emoción, un actor, un experienciador o una fuente. Los resultados muestran cada
-    unidad completa con su contexto inmediato, y debajo sus emociones agrupadas, cada una con quién
-    la siente y qué la desencadena.</p>
-
-    <h3>Co-ocurrencia</h3>
-
-    <p>Qué emociones aparecen juntas en una misma unidad. Presenta una matriz coloreada por fuerza de
-    asociación y un ranking de pares; al elegir un par, lista las unidades donde coexisten. En corpus
-    de posts, la unidad de copresencia puede ser también el hilo o la etiqueta.</p>
-
-    <h3>Simulacros</h3>
-
-    <p>La reconstrucción completa de cada emoción con todas sus posiciones a la vista. Filtra por tipo
-    de posición ocupada, por rasgos semánticos de quien siente y de lo que desencadena, por emoción y
-    por texto.</p>
-
-    <h3>Comparar discursos</h3>
-
-    <p>Perfil emocional, gráfico radial, trayectoria a lo largo del texto y distribución comparada
-    entre discursos. En corpus de posts, la trayectoria recorre conversaciones enteras.</p>
-
-    <h3>Comparar modelos</h3>
-
-    <p>Compara corridas del mismo corpus sin mezclar sus resultados. La vista muestra qué modelo se
-    observó realmente en cada etapa, advierte si una misma etapa fue ejecutada con más de un modelo
-    y, cuando hay reportes de evaluación guardados, presenta sus resultados agregados y por género.
-    La comparación lee las bases existentes: no reemplaza ni corrige las salidas analíticas.</p>
-
-    <h2 id="revisar"><span class="num">3</span>Revisar y corregir</h2>
-
-    <h3>Referentes</h3>
-
-    <p>La vista donde se unifica el corpus. Muestra todas las marcas agrupadas bajo cada referente,
-    con buscador, y permite aceptar, rechazar, quitar o reasignar cada vínculo, fusionar referentes
-    entre sí, dar de alta y de baja, y editar los rasgos semánticos de cada uno. Incluye las acciones
-    en lote y las fusiones sugeridas descritas en
-    <a href="pipeline.html#revision">Cómo funciona</a>.</p>
-
-    <h3>Deixis</h3>
-
-    <p>Revisión de las asignaciones propuestas para «yo», «nosotros» y «ustedes». Cada referente
-    propuesto se puede descartar, restaurar o reemplazar por otro. Debajo aparecen las emociones donde
-    esa marca interviene, y el referente se aplica una por una: reemplazar el que estaba o sumar el
-    nuevo. Sumar un experienciador desdobla la emoción; sumar una fuente la agrega a la misma.</p>
-
-    <h3>Enunciación</h3>
-
-    <p>Edición de la situación de habla de cada discurso, con un botón para incorporar lo revisado al
-    repertorio acumulado de ese enunciador.</p>
-
-    <h3>Revisión</h3>
-
-    <p>Lectura unidad por unidad, paginada, con las emociones en tarjetas al costado. La cabecera
-    presenta también los datos propios del género que estaban disponibles en el corpus —por ejemplo,
-    sección, autoría o epígrafe en una nota periodística— a partir de la declaración del plugin y sin
-    campos fijos por tipo de corpus. Cada elemento muestra como valor principal el referente ya
-    unificado y, en cuerpo menor, la inferencia original del modelo y la marca del texto. La edición
-    aparece vacía y solo al pulsar su botón, de modo que una corrección sea siempre un acto
-    deliberado. Si se corrió la segunda lectura por otro modelo, sus sugerencias aparecen al lado de
-    cada elemento para aceptarlas o rechazarlas, con un filtro para ver únicamente lo que quedó sin
-    resolver.</p>
+    <p>Cada fila es un actor y cada columna, una emoción. Una segunda vista cruza a quien siente con
+    aquello que desencadena la emoción. En <em>Foria e intensidad</em>, los mismos actores se ubican
+    según si sus emociones son agradables o desagradables, y cuán intensas son.</p>
 
     <figure>
       <div class="marco">
-        <img src="assets/img/10-revision.png" alt="Vista de revisión: el texto de la unidad a la izquierda y las emociones en tarjetas al costado, con el valor unificado, la inferencia original y la marca del texto.">
+        <img src="assets/img/quien-siente-que.png" alt="Página «Quién siente qué»: una matriz de actores por emociones con el porcentaje en cada celda.">
       </div>
-      <figcaption><span class="fnum">Figura 10.</span> Revisión unidad por unidad, con cada emoción y
-      su procedencia a la vista.</figcaption>
+      <figcaption><span class="fnum">Figura 13.</span> Actores y emociones. El porcentaje es sobre el total de cada actor: con un solo caso, da 100 %.</figcaption>
     </figure>
 
-    <h2 id="posts"><span class="num">4</span>Vistas de posts</h2>
+    <h3>Perfiles y co-ocurrencias</h3>
 
-    <p>Cuando la corrida contiene posts, aparecen cuatro vistas más.</p>
+    <p><em>Perfiles</em> compara la composición emocional de varios textos, cuentas o secciones.
+    <em>Co-ocurrencias</em> muestra qué emociones comparten una misma unidad; al elegir un par, lista los
+    textos donde coexisten.</p>
+
+    <h2 id="redes"><span class="num">3</span>Redes y circulación</h2>
+
+    <p>Las redes unen puntos por cuatro motivos distintos, y cada una responde otra pregunta.</p>
 
     <dl class="defs">
-      <dt>Hilos</dt>
-      <dd>El árbol de la conversación, con la sangría marcando la profundidad de cada respuesta, la
-      orientación de valor de cada post y la operación con que cada uno reencuadra lo que cita.</dd>
-
-      <dt>Red</dt>
-      <dd>El grafo interactivo coloreado por comunidad, la tabla de cuentas ordenadas por centralidad
-      y el perfil emocional de cada comunidad. Conviven tres familias de grafos: las cuentas y sus
-      vínculos, las emociones agrupadas por parecido, y los posts agrupados por contenido. Las dos
-      últimas hacen que esta vista aparezca también en corpus de discursos.</dd>
-
-      <dt>Etiquetas</dt>
-      <dd>El ranking de etiquetas coloreado por la orientación de valor de su entorno, la distribución
-      completa de funciones de cada una, y el detalle de cada aparición.</dd>
-
-      <dt>Marcas del dispositivo</dt>
-      <dd>La distribución de etiquetas, menciones, enlaces, emojis y tecnografismos, con el uso de
-      cada uno en su contexto y las unidades donde aparece cada emoji.</dd>
+      <dt>Interacción</dt>
+      <dd>Cuentas que se responden, se citan o se mencionan. Dos que discuten mucho quedan cerca.</dd>
+      <dt>Contenido</dt>
+      <dd>Posts o textos que dicen cosas parecidas, aunque usen otras palabras. Se calcula una vez,
+      desde la consola.</dd>
+      <dt>Historia emocional</dt>
+      <dd>Emociones que cuentan lo mismo: quién siente, qué y ante qué.</dd>
+      <dt>Posiciones</dt>
+      <dd>Actores que valoran los mismos objetos de la misma manera.</dd>
     </dl>
 
-    <p>Las vistas generales también se adaptan: la curva emocional pasa a mostrar la evolución de la
-    conversación pública por etiqueta o por hilo, la co-ocurrencia agrupa por hilo o por etiqueta, y
-    la revisión muestra cada post con sus marcas del dispositivo y sus imágenes, con navegación entre
-    posts en los márgenes.</p>
-
     <figure>
       <div class="marco">
-        <img src="assets/img/11-hilos.png" alt="Vista de hilos: el árbol conversacional indentado, con la orientación de valor de cada post y la operación de reencuadre de las citas.">
+        <img src="assets/img/redes.png" alt="Página «Redes»: siete cuentas unidas por sus respuestas, con el color según la comunidad y el tamaño según la importancia.">
       </div>
-      <figcaption><span class="fnum">Figura 11.</span> Árbol de una conversación, con la orientación
-      de valor de cada post.</figcaption>
+      <figcaption><span class="fnum">Figura 14.</span> Red de interacción. El color indica la comunidad, es decir, un grupo de puntos más unidos entre sí que con el resto.</figcaption>
     </figure>
 
-    <h2 id="estado"><span class="num">5</span>Estado y comandos</h2>
-
-    <p>Una vista muestra el progreso de todas las etapas, cada una en su granularidad real. Distingue
-    resultados completados, pendientes y fallidos, material al que la etapa no aplica y unidades que
-    una selección dinámica dejó fuera de alcance. Estas últimas pueden retomarse en una corrida
-    posterior sin selector.</p>
-
-    <p>La misma vista reúne herramientas de trabajo por lotes: revisión agrupada de actores nuevos,
-    incorporación de experienciadores corregidos a la base con propagación a las etapas que dependían
-    de ellos, y edición de la base acumulada de actores.</p>
-
-    <p>Una sección aparte arma los comandos que hay que escribir en la consola. Se eligen las opciones
-    con controles y el tablero muestra la línea lista para copiar. No ejecuta nada: el análisis corre
-    en la consola, que es lo apropiado para un proceso largo.</p>
+    <p>En corpus de posts se suman <em>Interacciones</em>, con el tono de quien responde frente al de
+    quien recibe la respuesta; <em>Hilos y citas</em>; <em>Hashtags</em>, y <em>Marcas del
+    dispositivo</em>. Están explicadas en <a href="digital.html">Posts y redes</a>.</p>
 
     <figure>
       <div class="marco">
-        <img src="assets/img/12-ejecutar.png" alt="Constructor de comandos: los controles para elegir corrida, etapas y opciones, y la línea de comando resultante lista para copiar.">
+        <img src="assets/img/hilos.png" alt="Página «Hilos y citas»: el árbol de una conversación, con sangría según la profundidad y una barra de color con la foria de cada post.">
       </div>
-      <figcaption><span class="fnum">Figura 12.</span> Constructor de comandos, para quien prefiera
-      no recordar la sintaxis.</figcaption>
+      <figcaption><span class="fnum">Figura 15.</span> Una conversación. La sangría indica a quién responde cada post y el color, su foria.</figcaption>
+    </figure>
+
+    <h2 id="leer"><span class="num">4</span>Leer y buscar</h2>
+
+    <p><em>Buscar</em> encuentra una palabra, una frase exacta, una emoción o un actor, con el texto de
+    alrededor. <em>Simulacros</em> muestra cada emoción reconstruida por completo. <em>Tabla</em> reúne
+    todos los datos, con filtros y descarga en formato de planilla.</p>
+
+    <figure>
+      <div class="marco">
+        <img src="assets/img/simulacros.png" alt="Página «Simulacros»: filtros por quién siente, por fuente y por posiciones del simulacro, y debajo una ficha por emoción con su texto.">
+      </div>
+      <figcaption><span class="fnum">Figura 16.</span> Emociones reconstruidas, con la frase que las sostiene.</figcaption>
+    </figure>
+
+    <h2 id="revisar"><span class="num">5</span>Revisar y corregir</h2>
+
+    <p>Las correcciones se guardan en un archivo aparte y se pueden revertir. La lectura original del
+    modelo se conserva.</p>
+
+    <h3>Emociones</h3>
+
+    <p>Cada unidad con sus emociones al lado. Quien siente está subrayado y la fuente, resaltada. Cada
+    dato muestra el referente ya unificado y, en cuerpo menor, lo que infirió el modelo y la marca del
+    texto. Si un segundo modelo revisó la corrida, sus sugerencias aparecen junto a cada dato para
+    aceptarlas o rechazarlas.</p>
+
+    <figure>
+      <div class="marco">
+        <img src="assets/img/revisar-emociones.png" alt="Página «Revisar emociones»: la frase con quien siente subrayado y la fuente resaltada, y debajo la ficha de la emoción con un botón de edición en cada dato.">
+      </div>
+      <figcaption><span class="fnum">Figura 17.</span> Revisión de una emoción, con su procedencia a la vista.</figcaption>
+    </figure>
+
+    <h3>Referentes, enunciación y deixis</h3>
+
+    <p><em>Referentes</em> reúne las expresiones que nombran a la misma persona, grupo o cosa, y permite
+    unirlas, separarlas o renombrarlas. <em>Enunciación</em> corrige quién habla, a quiénes se dirige y
+    con qué grupos se identifica. <em>Deixis</em> resuelve a quién refieren «yo», «nosotros» y
+    «ustedes», y lo aplica emoción por emoción. El detalle está en
+    <a href="pipeline.html#revision">Cómo funciona</a>.</p>
+
+    <h3>Posicionamientos y objetos</h3>
+
+    <p>La primera página acepta, corrige o rechaza cada posición. La segunda junta los objetos que
+    nombran lo mismo. Conviene hacerlas en ese orden, antes de leer coincidencias y conflictos.</p>
+
+    <h2 id="informes"><span class="num">6</span>Informes</h2>
+
+    <p>Los resultados del recorte, escritos con reglas fijas y sin usar un modelo: el mismo recorte da
+    siempre el mismo texto. Cada cifra subrayada abre los textos que la sostienen. Cada gráfico trae
+    tres explicaciones: cómo se lee, qué muestra en este corpus y qué no permite concluir.</p>
+
+    <figure>
+      <div class="marco">
+        <img src="assets/img/informe.png" alt="Página «Informes»: un informe con cifras subrayadas, un gráfico de las emociones más frecuentes y los botones para descargarlo.">
+      </div>
+      <figcaption><span class="fnum">Figura 18.</span> Comienzo de un informe. Las cifras subrayadas llevan a sus textos.</figcaption>
+    </figure>
+
+    <p>Hay cuatro informes: panorama emocional, posicionamientos, circulación y comparación de dos
+    grupos. Se pueden elegir las secciones y los gráficos, y descargar el resultado como página
+    interactiva, Word, imágenes o texto, junto con una planilla que vincula cada cifra con sus textos.
+    También se escriben desde la consola con <a href="comandos.html#informe"><code>emoparse
+    informe</code></a>.</p>
+
+    <p>Una opción aparte envía el informe a un modelo externo para que lo comente. Está
+    apagada, muestra antes qué se envía y cuánto puede costar, y no manda los textos del corpus.</p>
+
+    <h2 id="mejorar"><span class="num">7</span>Corregir lo que el modelo hace mal</h2>
+
+    <p>Corregir a mano sirve para un caso. Si el error se repite, conviene cambiar la instrucción que lo
+    produce. El tablero permite hacerlo sin tocar el programa ni la corrida original.</p>
+
+    <ol>
+      <li><strong>Ubicar el origen.</strong> En la página donde se ve el problema, <em>De dónde sale</em>
+      muestra qué etapa lo produjo y con qué textos.</li>
+      <li><strong>Cambiar el texto.</strong> En <em>Taller, Edición</em> se modifica el prompt, la
+      heurística o la ontología, y se guarda como una versión con nombre. El tablero avisa si algo quedó
+      mal escrito.</li>
+      <li><strong>Probarlo en algunos textos.</strong> Se eligen los textos y el tablero arma una sola
+      línea para pegar en la consola. El resultado va a una corrida aparte.</li>
+      <li><strong>Comparar.</strong> <em>Antes y después</em> muestra qué cambió, unidad por unidad, para
+      marcar si mejora o empeora. También informa si la versión nueva resuelve lo que ya se había
+      corregido a mano.</li>
+    </ol>
+
+    <figure>
+      <div class="marco">
+        <img src="assets/img/edicion.png" alt="Página «Edición»: el prompt de la detección de emociones en un cuadro de texto y, debajo, la elección de los textos donde probarlo.">
+      </div>
+      <figcaption><span class="fnum">Figura 19.</span> Edición del prompt de una etapa.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="marco">
+        <img src="assets/img/antes-despues.png" alt="Página «Antes y después»: un gráfico con la proporción de cada emoción antes y después, y la lista de unidades que cambiaron.">
+      </div>
+      <figcaption><span class="fnum">Figura 20.</span> Comparación después de agregar una regla sobre la risa en las discusiones. Dos emociones pasan a ser burla y diecisiete quedan iguales.</figcaption>
+    </figure>
+
+    <p>Un mismo modelo puede responder distinto a la misma consulta. Para saber cuánto varía por su
+    cuenta se rehacen los mismos textos sin cambiar nada, y esa corrida sirve de control.</p>
+
+    <h2 id="estado"><span class="num">8</span>Estado y comandos</h2>
+
+    <p><em>Estado</em> muestra el progreso de cada etapa y distingue lo completo, lo pendiente, lo
+    fallido, lo que no corresponde al material y lo que un selector dejó afuera. <em>Cobertura y
+    alertas</em> cuenta cuántas unidades tienen emociones y cuáles objetó el segundo modelo.</p>
+
+    <p><em>Ejecutar</em> arma los comandos para la consola a partir de opciones. No ejecuta nada: el
+    análisis corre en la consola.</p>
+
+    <figure>
+      <div class="marco">
+        <img src="assets/img/ejecutar.png" alt="Página «Ejecutar»: opciones para elegir el comando, la configuración, el corpus, el género y las etapas, y debajo la línea lista para copiar.">
+      </div>
+      <figcaption><span class="fnum">Figura 21.</span> Armado de un comando.</figcaption>
     </figure>
 
   </div>

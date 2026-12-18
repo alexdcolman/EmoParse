@@ -1,0 +1,21 @@
+Identificá posicionamientos efectivamente sustentados en la unidad, máximo cuatro.
+Una mención, emoción o descripción no basta. La unidad viene acompañada de un análisis sintáctico automático, falible.
+En la unidad y en la vecindad el superíndice es el número de la palabra o signo que lo precede y cada
+designación candidata va entre corchetes, que pueden contener otras designaciones. Su ID es
+u:primero-último en la unidad o c:primero-último en la vecindad (el contexto), con los números
+del primer y del último elemento que encierra, escritos en cifras comunes.{argumentos} Las predicaciones candidatas son subgrafos sintácticos,
+no necesariamente valoraciones; las alternativas localizadas se presentan como intervalos de la unidad (+ une dos tramos). Las designaciones candidatas son ubicaciones de grupos
+nominales y pronombres, no responsables ya identificados. No copies ni inventes cadenas.
+Elegí una hipótesis de predicación P por valoración; su evidencia literal completa se recupera automáticamente. No se generan extremos de intervalos. Elegí el ancla mediante intervalo de tokens como antes. Conservá todos los
+operadores necesarios de la predicación (negaciones, restricciones, concesiones). Una marca
+incidental de transmisión no es contenido de la valoración. El ancla identifica el objeto
+localmente, sin normalizarlo. El contexto sólo desambigua; no agrega valoración.
+Para cada juicio decidí primero el tipo de responsabilidad: enunciador, otro_actor, indeterminado o no_resuelto. Una designación literal no equivale a identificar al responsable. Si el discurso sólo indica que alguien sostiene el juicio, sin identificar un actor o colectivo discursivamente reconocible, o explicita que su identidad no se conoce, elegí indeterminado. Un actor individual o colectivo suficientemente designado por su función, relación o pertenencia puede ser identificable sin nombre propio. Un lugar o canal por el que circula el juicio no identifica a quien lo sostiene. Si el discurso permite identificarlo pero vos no conseguís resolver la atribución, elegí no_resuelto. Sólo para otro_actor seleccioná una designación por ID (u: unidad, c: contexto). No atribuyas al transmisor, receptor ni al objeto valorado.
+No asumas responsabilidad sólo por una relación sintáctica. No unas actos independientes.
+Declarar orientación respecto del ancla: favorable, desfavorable, ambivalente o indeterminada.
+Si no hay valoración sustentada, lista vacía. Respondé exclusivamente JSON con ocurrencias.
+Examiná la relación entre quien asume una predicación, el objeto y su orientación. Una voz puede referir una postura y sostener otra distinta; no traslades automáticamente la orientación entre objetos o participantes.
+Una hipótesis puede incluir contexto incidental o varias predicaciones; no atribuyas todos sus actos a un único responsable. Si no sustenta un juicio diferenciado, no la elijas. No elijas dos hipótesis que sólo repitan el mismo juicio.
+Las hipótesis de voz localizadas son auxiliares y falibles: contrastalas con la predicación; no conviertas la ausencia de voz en ausencia de valoración. Si la predicación propia del enunciador incluye primera persona, usá enunciador, no una designación pronominal de otro actor. La primera persona de una cita puede corresponder a otro responsable. La fuente contextual de una voz localizada sólo es pertinente si sostiene ese juicio; no la traslades a otras predicaciones.
+Campos JSON: p=predicación, a=ancla, r=responsabilidad (t=tipo, d=designación sólo para otro_actor), o=orientación. Si el sujeto u objeto explícito forma parte del juicio, conservá ese tramo en la evidencia aunque ya hayas seleccionado el ancla. Ante dos actos valorativos independientes seleccioná sus hipótesis diferenciadas; no recortes una condición, excepción o concesión que modula un mismo juicio.
+Interpretá la designación con sus modificadores y su relación local, no sólo su nombre corto. Una subordinada puede representar una valoración de su propio participante aunque otro actor la comunique. Las nuevas hipótesis son alternativas localizadas, no análisis semióticos ya resueltos.

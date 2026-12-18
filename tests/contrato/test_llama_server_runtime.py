@@ -78,6 +78,19 @@ def test_launch_profile_builds_current_llama_server_flags() -> None:
     ]
 
 
+def test_launch_profile_honors_no_think_on_server() -> None:
+    cfg = _config()
+    cfg.models["srv"].no_think = True
+    profile = build_llama_server_launch_profile(cfg, "srv")
+    assert profile.reasoning_off is True
+    assert profile.command()[-2:] == ["--reasoning", "off"]
+
+    cfg.models["srv"].no_think = False
+    default_profile = build_llama_server_launch_profile(cfg, "srv")
+    assert default_profile.reasoning_off is False
+    assert "--reasoning" not in default_profile.command()
+
+
 def test_launch_profile_supports_partial_cpu_moe() -> None:
     profile = build_llama_server_launch_profile(_config(n_cpu_moe=12), "srv")
     command = profile.command()

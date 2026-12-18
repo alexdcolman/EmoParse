@@ -255,7 +255,7 @@ def normalize_emotion_for_unit(
         gratitud = "gratitud"
         out["tipo_emocion"] = gratitud
         out["experienciador_marca"] = _matched_text(agradecer)
-        out["modo_existencia"] = "realizada"
+        out["estatuto_realizacion"] = "realizada"
         out["tipo_configuracion"] = "ordenado_alrededor_de_verbos_psicologicos"
         tipo = _norm_clave(gratitud)
         mark_raw = str(out["experienciador_marca"])
@@ -267,7 +267,7 @@ def normalize_emotion_for_unit(
             esperanza = "esperanza"
             out["tipo_emocion"] = esperanza
             out["experienciador_marca"] = _matched_text(esperar)
-            out["modo_existencia"] = "realizada"
+            out["estatuto_realizacion"] = "realizada"
             out["tipo_configuracion"] = "ordenado_alrededor_de_verbos_psicologicos"
             tipo = _norm_clave(esperanza)
             mark_raw = str(out["experienciador_marca"])
@@ -297,7 +297,7 @@ def normalize_emotion_for_unit(
         esperanza = "esperanza"
         out["tipo_emocion"] = esperanza
         out["experienciador_marca"] = _matched_text(ojala) or mark_raw
-        out["modo_existencia"] = "realizada"
+        out["estatuto_realizacion"] = "realizada"
         out["tipo_configuracion"] = "cualificacion_por_indicadores_cognitivos"
         tipo = _norm_clave(esperanza)
         mark_raw = str(out["experienciador_marca"])
@@ -317,7 +317,7 @@ def normalize_emotion_for_unit(
         and _CANSADO_STATE_RE.search(text)
         and _CANSADO_MARK_RE.search(mark_raw)
     ):
-        out["modo_existencia"] = "realizada"
+        out["estatuto_realizacion"] = "realizada"
         out["tipo_configuracion"] = "sostenido_en_adjetivos"
 
     if tipo == "hartazgo":
@@ -326,7 +326,7 @@ def normalize_emotion_for_unit(
             if not _same_referent(out.get("experienciador"), actor):
                 continue
             out["experienciador_marca"] = actor
-            out["modo_existencia"] = "realizada"
+            out["estatuto_realizacion"] = "realizada"
             out["tipo_configuracion"] = "ordenado_alrededor_de_verbos_psicologicos"
             mark_raw = actor
             mark = _norm_clave(mark_raw)
@@ -335,7 +335,7 @@ def normalize_emotion_for_unit(
     belief = _CONDITIONAL_BELIEF_RE.search(text)
     if tipo == "desconfianza" and belief is not None:
         out["experienciador_marca"] = _matched_text(belief, "mark")
-        out["modo_existencia"] = "realizada"
+        out["estatuto_realizacion"] = "realizada"
         out["tipo_configuracion"] = "cualificacion_por_indicadores_cognitivos"
         if _is_unknown_mark(out.get("fuente_marca")):
             source_match = _EVIDENCE_SOURCE_RE.search(text[: belief.start("mark")])
@@ -386,7 +386,7 @@ def dedupe_emociones(emociones: list[dict[str, Any]]) -> list[dict[str, Any]]:
         key = (
             _norm_clave(emotion.get("experienciador")),
             _norm_clave(emotion.get("tipo_emocion")),
-            _norm_clave(emotion.get("modo_existencia")),
+            _norm_clave(emotion.get("estatuto_realizacion", emotion.get("modo_existencia"))),
         )
         if key in vistas:
             continue
@@ -450,7 +450,7 @@ class EmotionsAgent(BaseBatchAgent[ListaEmocionesBatchSchema]):
     heurísticas de inferencia y los actores identificados en cada unidad.
 
     Agrega la columna `emociones`, que contiene una lista JSON con
-    `experienciador`, `tipo_emocion`, `modo_existencia`, `fuente_marca`,
+    `experienciador`, `tipo_emocion`, `estatuto_realizacion`, `fuente_marca`,
     `fuente_inferencia`, `tipo_configuracion` y `justificacion`.
 
     El parámetro `emotion_scope` restringe qué experienciadores se analizan.
@@ -794,7 +794,7 @@ def _format_frase_for_history(
             continue
         exp = emo.get("experienciador", "?")
         tipo = emo.get("tipo_emocion", "?")
-        modo = emo.get("modo_existencia", "?")
+        modo = emo.get("estatuto_realizacion", emo.get("modo_existencia", "?"))
         parts.append(f"{exp} siente {tipo} ({modo})")
     if not parts:
         return None

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from pydantic import ValidationError
 
 from emoparse.core.schemas import CaracterizacionEmocionSchema
 
 
-def _payload() -> dict[str, str]:
+def _payload() -> dict[str, Any]:
     return {
         "foria": "euforico",
         "foria_justificacion": "La valoración 'lugar que merece' es positiva.",
@@ -23,6 +25,7 @@ def _payload() -> dict[str, str]:
             "No hay término emocional explícito atribuido sintácticamente."
         ),
         "temporalidad": "contemporanea",
+        "hipotetica": False,
         "temporalidad_justificacion": "El verbo 'creemos' está en presente.",
         "aspecto": "no_marcado",
         "aspecto_justificacion": "No hay una marca aspectual de la emoción.",

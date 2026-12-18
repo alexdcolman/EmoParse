@@ -18,7 +18,7 @@
   <header class="masthead">
     <h1 class="titulo"><a href="index.html">EmoParse</a></h1>
     <p class="bajada">Análisis semiótico de emociones en discursos</p>
-    <p class="sello"><span>v0.7.0</span><span>Beta</span><span>Licencia MIT</span></p>
+    <p class="sello"><span>v0.8.0</span><span>Beta</span><span>Licencia MIT</span></p>
   </header>
 
   <nav class="nav" aria-label="Navegación del sitio">
@@ -29,6 +29,7 @@
       <li><a href="pipeline.html" aria-current="page">Cómo funciona</a></li>
       <li><a href="periodistico.html">Artículos</a></li>
       <li><a href="digital.html">Posts y redes</a></li>
+      <li><a href="posicionamientos.html">Posicionamientos</a></li>
       <li><a href="tablero.html">El tablero</a></li>
       <li><a href="empezar.html">Empezar</a></li>
       <li><a href="comandos.html">Comandos</a></li>
@@ -104,6 +105,7 @@
           </td>
           <td class="dato">activa</td>
         </tr>
+        <tr><td><code>valoraciones</code></td><td>párrafo o post</td><td>Quién valora qué, a favor o en contra, y con qué palabras. Ver <a href="posicionamientos.html">Posicionamientos</a>.</td><td class="dato">opcional</td></tr>
       </tbody>
     </table>
     </div>
@@ -112,6 +114,9 @@
     tienen que estar incluidas en una corrida parcial; las blandas solo fijan el orden cuando ambas
     etapas se ejecutan. Por eso <code>actors</code> enriquece a <code>emotions</code>, pero esta última
     también puede correr sin aquella.</p>
+
+    <p class="marginal"><code>valoraciones</code> no depende de las demás etapas ni las modifica. Usa
+    siempre el mismo modelo, el que se evaluó, y corre al final.</p>
 
     <p>La primera lectura de emociones analiza cada unidad por separado, sin ver lo que vino antes.
     La razón es evitar que una unidad cargada de indignación arrastre a la siguiente. La segunda
@@ -233,10 +238,10 @@
 
     <figure>
       <div class="marco">
-        <img src="assets/img/04-referentes.png" alt="Vista de revisión de referentes: las marcas agrupadas bajo cada referente canónico, con su estado, y el panel de fusiones sugeridas al costado.">
+        <img src="assets/img/revisar-referentes.png" alt="Página «Revisar referentes»: el buscador y el índice de referentes, el panel de fusiones sugeridas y las marcas agrupadas bajo el referente elegido.">
       </div>
-      <figcaption><span class="fnum">Figura 4.</span> Revisión de referentes, con las marcas agrupadas
-      y las fusiones propuestas para resolver a mano.</figcaption>
+      <figcaption><span class="fnum">Figura 4.</span> Revisión de referentes, con las fusiones
+      sugeridas abiertas. Corpus de demostración.</figcaption>
     </figure>
 
     <p>Cuando una unidad tiene varias emociones que comparten la marca de quien las siente, la
@@ -284,10 +289,8 @@
     <table>
       <thead><tr><th>Regla</th><th>Qué señala</th></tr></thead>
       <tbody>
-        <tr><td class="dato">V01</td><td>Una emoción presentada como posible no puede tener a quien habla como quien la siente.</td></tr>
         <tr><td class="dato">V02</td><td>Una fuente sin identificar junto a una intensidad alta indica tensión en la lectura.</td></tr>
         <tr><td class="dato">V04</td><td>Una emoción sin orientación de valor no puede tener intensidad alta.</td></tr>
-        <tr><td class="dato">V06</td><td>Una emoción virtual y sin orientación de valor es contradictoria.</td></tr>
         <tr><td class="dato">V09</td><td>La misma emoción del mismo actor aparece dos veces en la misma unidad.</td></tr>
         <tr><td class="dato">V11</td><td>La emoción detectada no figura en la lista de categorías, o viola sus restricciones.</td></tr>
       </tbody>
@@ -322,7 +325,9 @@
     </ol>
 
     <p>Cada modificación de una instrucción o de una lista de categorías se convierte así en un
-    experimento con resultado medible.</p>
+    experimento con resultado medible. Para cambios puntuales, el tablero permite editar los textos de
+    una etapa, rehacerla en algunos casos y
+    <a href="tablero.html#mejorar">comparar el antes y el después</a>.</p>
 
     <h2 id="reanudar"><span class="num">8</span>Interrumpir y retomar</h2>
 

@@ -192,6 +192,11 @@ class RunsRepository:
         )
         self._add_column_if_missing(
             table="emociones",
+            column="estatuto_realizacion",
+            type_def="TEXT",
+        )
+        self._add_column_if_missing(
+            table="emociones",
             column="tipo_emocion_canonico",
             type_def="TEXT",
         )

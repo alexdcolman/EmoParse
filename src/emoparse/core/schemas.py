@@ -349,6 +349,9 @@ class ListaActoresBatchSchema(RootModel[list[ActoresBatchItemSchema]]):
 #  Emociones
 # ══════════════════════════════════════════════════════════════════════════════
 
+EstatutoRealizacion = Literal["realizada", "no_realizada", "disposicional", "indeterminada"]
+
+# Valores históricos: solo lectura/revisión de corridas previas.
 ModoExistenciaEmocion = Literal[
     "realizada",
     "potencial",
@@ -447,14 +450,12 @@ class EmocionSchema(StrictBase):
         "determinar, escribir literalmente 'no identificado'. "
         "NO dejar vacío.",
     )
-    modo_existencia: ModoExistenciaEmocion = Field(
-        alias="modo",
-        description="Modo de existencia semiótica de la emoción: "
-        "realizada (efectivamente sentida), "
-        "potencial (susceptible de aparecer), "
-        "actual (ocurriendo en el presente del enunciado), "
-        "virtual (presupuesta, no manifiesta), "
-        "inducida_proyectada (provocada o atribuida por el discurso).",
+    estatuto_realizacion: EstatutoRealizacion = Field(
+        alias="est",
+        description="Realización REPRESENTADA en el texto, no psicológica ni temporal: "
+        "realizada (presentada como experimentada), no_realizada "
+        "(no se afirma experimentada), disposicional (rasgo o competencia), "
+        "indeterminada (sin evidencia suficiente).",
     )
     tipo_configuracion: TipoConfiguracionId = Field(
         alias="conf",
@@ -622,6 +623,10 @@ class CaracterizacionEmocionSchema(StrictBase):
         description="Justificación breve del tipo de atribución, citando "
         "la construcción sintáctica o enunciativa relevante.",
     )
+    hipotetica: bool = Field(
+        description="True si LA EMOCIÓN está atribuida como conjetura o bajo una condición; "
+        "no por el futuro del hecho ni por incertidumbre del analista.",
+    )
     temporalidad: Temporalidad = Field(
         description="Locus temporal HISTÓRICO de la emoción respecto de la "
         "situación de enunciación: "
@@ -703,7 +708,8 @@ CampoCorregible = Literal[
     "experienciador",
     "tipo_emocion",
     "fuente_inferencia",
-    "modo_existencia",
+    "modo_existencia",  # legado
+    "estatuto_realizacion",
     "caracterizacion.temporalidad",
     "actantes.mediador.tipo",
     "actantes.verificador_normativo.tipo",
@@ -728,6 +734,11 @@ class CorreccionTipoEmocionSchema(StrictBase):
 class CorreccionFuenteSchema(StrictBase):
     campo: Literal["fuente_inferencia"]
     valor_sugerido: str = Field(min_length=1, max_length=60)
+
+
+class CorreccionEstatutoRealizacionSchema(StrictBase):
+    campo: Literal["estatuto_realizacion"]
+    valor_sugerido: EstatutoRealizacion
 
 
 class CorreccionModoExistenciaSchema(StrictBase):
@@ -780,6 +791,7 @@ CorreccionElementoSchema = (
     | CorreccionTipoEmocionSchema
     | CorreccionFuenteSchema
     | CorreccionModoExistenciaSchema
+    | CorreccionEstatutoRealizacionSchema
     | CorreccionTemporalidadSchema
     | CorreccionMediadorTipoSchema
     | CorreccionVerificadorNormativoTipoSchema

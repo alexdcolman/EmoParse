@@ -30,8 +30,6 @@ _MAX_RESULTS = 200
 
 def render(db_path: Path) -> None:
     """Renderiza la tab de búsqueda."""
-    st.markdown("### Búsqueda")
-
     frases = data_layer.iter_all_frases(db_path)
     if not frases:
         st.info("No hay frases procesadas en este run.")
@@ -39,7 +37,7 @@ def render(db_path: Path) -> None:
     by_key = {(c, u): f for c, u, f in frases}
     brief_map = data_layer.get_frase_emociones_brief(db_path)
 
-    tab_texto, tab_sel = st.tabs(["🔤 Por texto", "🎯 Por selección"])
+    tab_texto, tab_sel = st.tabs(["Por texto", "Por selección"])
     with tab_texto:
         _render_text_search(db_path, frases, by_key, brief_map)
     with tab_sel:
@@ -71,7 +69,7 @@ def _render_text_search(db_path, frases, by_key, brief_map) -> None:
         + (f" · {counts.get('fuentes', 0)} fuentes" if counts else "")
     )
     st.markdown(
-        f"<p style='color:var(--text-dim);font-size:0.9rem;'>{resumen}</p>",
+        f"<p style='color:var(--text-dim);font-size:0.98rem;'>{resumen}</p>",
         unsafe_allow_html=True,
     )
     if not hits:
@@ -108,7 +106,7 @@ def _render_selection_search(db_path, by_key, brief_map) -> None:
         return
     keys = data_layer.frases_for_selection(db_path, kind, value)
     st.markdown(
-        f"<p style='color:var(--text-dim);font-size:0.9rem;'><b>{len(keys)}</b> frases.</p>",
+        f"<p style='color:var(--text-dim);font-size:0.98rem;'><b>{len(keys)}</b> frases.</p>",
         unsafe_allow_html=True,
     )
     for c, u in keys[:_MAX_RESULTS]:
@@ -132,7 +130,7 @@ def _render_hit(codigo, unit_idx, frase, by_key, brief_map=None) -> None:
     nxt = by_key.get((codigo, unit_idx + 1))
     with st.container(border=True):
         st.markdown(
-            f"<span style='font-family:DM Mono,monospace;font-size:0.72rem;"
+            f"<span style='font-family:var(--font-sans);font-size:0.86rem;"
             f"color:var(--dim);'>{html.escape(_compress_codigo(codigo))} · u{unit_idx}"
             f"</span>",
             unsafe_allow_html=True,
@@ -140,16 +138,16 @@ def _render_hit(codigo, unit_idx, frase, by_key, brief_map=None) -> None:
         ctx = ""
         if prev:
             ctx += (
-                f"<div style='color:var(--dim);font-size:0.8rem;line-height:1.5;'>"
+                f"<div style='color:var(--dim);font-size:0.94rem;line-height:1.5;'>"
                 f"… {html.escape(prev)}</div>"
             )
         ctx += (
-            f"<div style='color:var(--text);font-size:0.9rem;line-height:1.6;"
+            f"<div style='color:var(--text);font-size:0.98rem;line-height:1.6;"
             f"margin:0.15rem 0;'>{html.escape(str(frase))}</div>"
         )
         if nxt:
             ctx += (
-                f"<div style='color:var(--dim);font-size:0.8rem;line-height:1.5;'>"
+                f"<div style='color:var(--dim);font-size:0.94rem;line-height:1.5;'>"
                 f"{html.escape(nxt)} …</div>"
             )
         st.markdown(ctx, unsafe_allow_html=True)
@@ -167,7 +165,7 @@ def _render_emociones(emos) -> None:
         exp = html.escape(str(em.get("experienciador", "") or "—"))
         fte = html.escape(str(em.get("fuente", "") or "—"))
         rows += (
-            f"<div style='font-size:0.78rem;line-height:1.6;margin-top:0.2rem;'>"
+            f"<div style='font-size:0.92rem;line-height:1.6;margin-top:0.2rem;'>"
             f"<span style='color:{styles.var('rol-emocion')};"
             f"font-weight:600;'>{emo}</span>"
             f"<span style='color:var(--dim);'> · exp:</span> "
@@ -178,7 +176,7 @@ def _render_emociones(emos) -> None:
     if rows:
         st.markdown(
             f"<div style='margin-top:0.45rem;padding-top:0.4rem;"
-            f"border-top:1px solid #ffffff14;'>{rows}</div>",
+            f"border-top:1px solid var(--border);'>{rows}</div>",
             unsafe_allow_html=True,
         )
 

@@ -256,12 +256,23 @@ def get_emociones(
     Incluye la caracterización expandida (foria, intensidad, dominancia,
     etc.) y metadata contextual de frase y discurso.
     """
+    with _ro_connect(db_path) as conn:
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(emociones)")}
+    estatuto_sql = (
+        "e.estatuto_realizacion"
+        if "estatuto_realizacion" in cols
+        else "NULL AS estatuto_realizacion"
+    )
+    configuracion_sql = (
+        "e.tipo_configuracion" if "tipo_configuracion" in cols else "NULL AS tipo_configuracion"
+    )
     sql, params = _build_filter_sql(
         base="SELECT e.codigo, e.frase_idx, e.emocion_idx, "
         "e.experienciador, e.experienciador_marca, "
         "e.tipo_emocion, e.tipo_emocion_canonico, "
         "e.fuente_marca, e.fuente_inferencia, "
         "e.modo_existencia, "
+        f"{estatuto_sql}, {configuracion_sql}, "
         "e.caracterizacion_payload, e.caracterizacion_error, "
         "f.frase, "
         "d.input "
@@ -290,6 +301,8 @@ def get_emociones(
             "tipo_emocion": row["tipo_emocion"],
             "tipo_emocion_canonico": row["tipo_emocion_canonico"],
             "modo_existencia": row["modo_existencia"],
+            "estatuto_realizacion": row["estatuto_realizacion"],
+            "tipo_configuracion": row["tipo_configuracion"],
             "fuente_marca": row["fuente_marca"],
             "fuente_inferencia": row["fuente_inferencia"],
             "frase": row["frase"],

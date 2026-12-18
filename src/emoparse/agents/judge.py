@@ -110,7 +110,7 @@ class JudgeAgent(BaseBatchAgent[ListaJuiciosLLMBatchSchema]):
                 f"    Experienciador:       {row.get('experienciador', '')}\n"
                 f"    Marca experienciador: {row.get('experienciador_marca', '')}\n"
                 f"    Emoción:               {row.get('tipo_emocion', '')}\n"
-                f"    Modo:                  {row.get('modo_existencia', '')}\n"
+                f"    Estatuto realización: {row.get('estatuto_realizacion') or row.get('modo_existencia', '')}\n"
                 f"    Fuente:                {row.get('fuente_inferencia', '')}\n"
                 f"    Marca fuente:          {row.get('fuente_marca', '')}\n"
                 f"    Temporalidad:          {row.get('temporalidad', '')}"
@@ -140,7 +140,8 @@ class JudgeAgent(BaseBatchAgent[ListaJuiciosLLMBatchSchema]):
             "experienciador": "experienciador",
             "tipo_emocion": "tipo_emocion",
             "fuente_inferencia": "fuente_inferencia",
-            "modo_existencia": "modo_existencia",
+            "modo_existencia": "modo_existencia",  # corridas históricas
+            "estatuto_realizacion": "estatuto_realizacion",
             "caracterizacion.temporalidad": "temporalidad",
         }
         if campo in direct:

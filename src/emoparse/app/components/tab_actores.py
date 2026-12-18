@@ -1,7 +1,7 @@
 # ══════════════════════════════════════════════════════════════════════════════
 #  emoparse.app.components.tab_actores
 #
-#  Tab de análisis por actor: heatmap actor×emoción y scatter de foria.
+#  Vistas por actor: matriz de actores por emociones y foria por intensidad.
 # ══════════════════════════════════════════════════════════════════════════════
 
 from __future__ import annotations
@@ -12,106 +12,67 @@ import pandas as pd
 import streamlit as st
 
 from emoparse.app import data as data_layer
-from emoparse.app._knowledge import semas_list
 from emoparse.app.components import _emofilter
 from emoparse.viz import charts
 
 
-def render(db_path: Path) -> None:
-    """Renderiza la tab de análisis por actor."""
-    st.markdown("### Emociones por actor")
-
-    df_em = data_layer.get_emociones_enriched(db_path)
+def _cargar(db_path: Path, key: str) -> tuple[pd.DataFrame, str] | None:
+    """Emociones y columna de actor elegida, o `None` si no hay qué mostrar."""
+    df_em = data_layer.get_emociones_filtrables(db_path)
     if df_em.empty:
-        st.info("No hay emociones cargadas para este run.")
-        return
-    if "experienciador_efectivo" not in df_em.columns:
-        st.warning("Datos sin columna de experienciador.")
-        return
-
+        st.info("No hay emociones en estos textos.")
+        return None
     usar_llm = st.toggle(
-        "Usar resultados de la inferencia de los LLMs",
+        "Ver los nombres tal como los dio el modelo",
         value=False,
-        key="act_usar_llm",
-        help="Muestra el experienciador crudo del LLM en lugar del canónico (revisado en Referentes).",
+        key=f"{key}_usar_llm",
+        help="Muestra el experienciador sin unificar en lugar del revisado en Referentes.",
     )
-    actor_col = "experienciador" if usar_llm else "experienciador_efectivo"
-    semas_opts = semas_list()
-    codigos = sorted(df_em["codigo"].unique().tolist()) if "codigo" in df_em.columns else []
+    return df_em, "experienciador" if usar_llm else "experienciador_efectivo"
 
-    subtab_heat, subtab_scatter = st.tabs(["🗂 Heatmap actor×emoción", "⊕ Scatter foria"])
 
-    # ── Heatmap ─────────────────────────────────────────────────────────
-    with subtab_heat:
-        col_a, col_b, col_c = st.columns([1, 1, 1])
-        with col_a:
-            top_act = st.slider("Top actores", 3, 20, 10, key="heat_top_act")
-        with col_b:
-            top_emo = st.slider("Top emociones", 3, 15, 8, key="heat_top_emo")
-        with col_c:
-            normalize = st.toggle("Normalizar (proporción por actor)", value=True, key="heat_norm")
+def render(db_path: Path) -> None:
+    """Matriz de actores por emociones y resumen de los más frecuentes."""
+    cargado = _cargar(db_path, "act")
+    if cargado is None:
+        return
+    df_em, actor_col = cargado
+    df_heat = _emofilter.filter_panel(df_em, key="heat_filter")
 
-        discos = (
-            st.multiselect(
-                "Discursos",
-                codigos,
-                default=codigos,
-                key="heat_discos",
-            )
-            if codigos
-            else []
-        )
-        df_heat = df_em[df_em["codigo"].isin(discos)] if discos else df_em
-        df_heat = _emofilter.filter_panel(
-            df_heat,
-            key="heat_filter",
-            semas_options=semas_opts,
-            title="Filtros (semas / referentes / caracterización)",
-        )
+    col_a, col_b, col_c = st.columns([1, 1, 1])
+    with col_a:
+        top_act = st.slider("Cuántos actores", 3, 20, 10, key="heat_top_act")
+    with col_b:
+        top_emo = st.slider("Cuántas emociones", 3, 15, 8, key="heat_top_emo")
+    with col_c:
+        normalize = st.toggle("Ver como proporción de cada actor", value=True, key="heat_norm")
 
-        fig_heat = charts.heatmap_actor_emocion(
-            df_heat,
-            top_actores=top_act,
-            top_emociones=top_emo,
-            normalize=normalize,
-            actor_col=actor_col,
-        )
-        st.plotly_chart(fig_heat, use_container_width=True)
+    fig_heat = charts.heatmap_actor_emocion(
+        df_heat,
+        top_actores=top_act,
+        top_emociones=top_emo,
+        normalize=normalize,
+        actor_col=actor_col,
+    )
+    st.plotly_chart(fig_heat, width="stretch")
+    _render_resumen_actores(df_heat, top_act=top_act, actor_col=actor_col)
 
-        st.markdown("<hr class='ep-divider'>", unsafe_allow_html=True)
-        _render_resumen_actores(df_heat, top_act=top_act, actor_col=actor_col)
 
-    # ── Scatter foria × intensidad ──────────────────────────────────────
-    with subtab_scatter:
-        if "foria" not in df_em.columns or "intensidad" not in df_em.columns:
-            st.info(
-                "El scatter foria × intensidad requiere la stage "
-                "`characterizer` ejecutada. Corré el pipeline completo."
-            )
-            return
-
-        codigos_opt = ["(todos)"] + codigos
-        col_d, col_e = st.columns([2, 1])
-        with col_d:
-            codigo_sel = st.selectbox("Discurso", codigos_opt, key="scatter_codigo")
-        with col_e:
-            top_act_s = st.slider("Top actores", 3, 12, 6, key="scatter_top_act")
-
-        df_sc = df_em if codigo_sel == "(todos)" else df_em[df_em["codigo"] == codigo_sel]
-        df_sc = _emofilter.filter_panel(
-            df_sc,
-            key="scatter_filter",
-            semas_options=semas_opts,
-            title="Filtros (semas / referentes / caracterización)",
-        )
-
-        fig_scatter = charts.scatter_foria_intensidad(
-            df_sc,
-            codigo=None,
-            top_actores=top_act_s,
-            actor_col=actor_col,
-        )
-        st.plotly_chart(fig_scatter, use_container_width=True)
+def render_foria(db_path: Path) -> None:
+    """Dispersión de foria por intensidad, por actor."""
+    cargado = _cargar(db_path, "scatter")
+    if cargado is None:
+        return
+    df_em, actor_col = cargado
+    if "foria" not in df_em.columns or "intensidad" not in df_em.columns:
+        st.info("Hace falta haber corrido la etapa `characterizer`.")
+        return
+    df_sc = _emofilter.filter_panel(df_em, key="scatter_filter")
+    top_act = st.slider("Cuántos actores", 3, 12, 6, key="scatter_top_act")
+    fig_scatter = charts.scatter_foria_intensidad(
+        df_sc, codigo=None, top_actores=top_act, actor_col=actor_col
+    )
+    st.plotly_chart(fig_scatter, width="stretch")
 
 
 def _render_resumen_actores(
@@ -141,7 +102,7 @@ def _render_resumen_actores(
         .head(top_act)
     )
     st.markdown(
-        f"<p style='font-size:0.78rem;color:var(--dim);'>Top {top_act} actores</p>",
+        f"<p style='font-size:0.92rem;color:var(--dim);'>Top {top_act} actores</p>",
         unsafe_allow_html=True,
     )
-    st.dataframe(resumen, use_container_width=True, height=280, hide_index=True)
+    st.dataframe(resumen, width="stretch", height=280, hide_index=True)

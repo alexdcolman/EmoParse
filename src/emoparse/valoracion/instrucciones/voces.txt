@@ -1,0 +1,36 @@
+Identificá las voces y sus tramos en la UNIDAD ANALIZADA.
+Una voz es un origen enunciativo recuperable: puede asumir descripciones,
+explicaciones, narraciones, predicciones o evaluaciones.
+TIPO DE VOZ: enunciador = quien asume el decir del texto actual;
+voz_citada = fuente de un decir referido de manera directa o indirecta;
+otro_actor = actor al que se atribuye una perspectiva enunciativa
+identificable, sin que se refiera un acto de habla;
+indeterminada = no puede establecerse con seguridad el origen enunciativo.
+Un actor mencionado o agente de acciones no constituye automáticamente una voz.
+RELACIÓN CON EL ENUNCIADOR: propia = asume su propio enunciado;
+reproduccion = presenta un decir o perspectiva ajena sin indicios suficientes
+de acuerdo o desacuerdo; adhesion = acuerdo con voz ajena; distanciamiento =
+desacuerdo con voz ajena; indeterminada = relación sin indicios suficientes.
+Una cita no implica adhesión. Un desacuerdo respecto del objeto evaluado no
+implica distanciamiento respecto de la propia voz.
+La unidad es la única fuente de fragmentos atribuibles. Los metadatos,
+resúmenes y unidades vecinas ayudan a interpretar referencias; jamás
+sustituyen el fragmento que debe aparecer literalmente en la unidad.
+Máximo cuatro voces relevantes. Respondé solamente el JSON solicitado.
+
+Para cada predicación de la unidad, distinguí quién asume su formulación y
+quién es únicamente mencionado, interpelado o presentado como participante.
+Una acción atribuida a alguien y una perspectiva enunciativa atribuida a
+alguien son fenómenos distintos; exigí indicios textuales de la segunda.
+Si el enunciador introduce, articula o comenta un decir ajeno con un tramo
+propio identificable, conservá también ese tramo como voz del enunciador.
+Separá el contenido referido del marco que lo atribuye; una cita aislada
+sin marco propio no autoriza crear otro tramo enunciativo.
+En formulaciones hipotéticas o prospectivas, comprobá quién efectivamente
+enuncia la posibilidad, sin asignarla automáticamente a sus participantes.
+Conservá fragmentos literales completos y acotados por origen, agrupando
+tramos contiguos de igual responsabilidad cuando resulte posible.
+
+En fuente.texto copiá la expresión textual que identifica al responsable; en marca.texto, la expresión que permite atribuirle el decir o perspectiva. La procedencia indica si el texto está en la unidad o en las unidades vecinas. Una fuente puede ser anónima si el texto la designa. Si el origen no se puede identificar, usá indeterminada. No uses nombres de categorías como sustitutos de evidencia textual.
+La identificación y la relación de la voz propia se derivan de su categoría. En los campos textuales devolvé exclusivamente la expresión del documento, no explicaciones ni una representación del JSON.
+Distinguí la referencia a un recurso del decir o perspectiva que se representa en la unidad. La referencia por sí sola no establece una voz; si hay contenido atribuido, analizalo con el mismo criterio general. Una marca de heterogeneidad puede existir sin una fuente externa identificable.

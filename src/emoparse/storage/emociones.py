@@ -105,7 +105,8 @@ class EmocionesRepository:
                     r["tipo_emocion"],
                     r["fuente_marca"],
                     r["fuente_inferencia"],
-                    r["modo_existencia"],
+                    r.get("modo_existencia", ""),
+                    r.get("estatuto_realizacion"),
                     r.get("tipo_configuracion"),
                     exp_canon,
                     exp_canon,  # valor + guard del CASE de origin
@@ -120,13 +121,13 @@ class EmocionesRepository:
                 INSERT INTO emociones (
                     codigo, frase_idx, emocion_idx,
                     experienciador, experienciador_marca, tipo_emocion, fuente_marca,
-                    fuente_inferencia, modo_existencia,
+                    fuente_inferencia, modo_existencia, estatuto_realizacion,
                     tipo_configuracion,
                     experienciador_canonico, experienciador_canonico_origin,
                     fuente_canonico, fuente_canonico_origin
                 )
                 VALUES (
-                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                     ?, CASE WHEN ? IS NOT NULL THEN 'auto' END,
                     ?, CASE WHEN ? IS NOT NULL THEN 'auto' END
                 )
@@ -137,6 +138,7 @@ class EmocionesRepository:
                     fuente_marca            = excluded.fuente_marca,
                     fuente_inferencia       = excluded.fuente_inferencia,
                     modo_existencia         = excluded.modo_existencia,
+                    estatuto_realizacion    = excluded.estatuto_realizacion,
                     tipo_configuracion      = excluded.tipo_configuracion,
                     -- El desdoblamiento automático no pisa una atribución
                     -- humana; sí refresca (o limpia) la automática.

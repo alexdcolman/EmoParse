@@ -4,8 +4,9 @@
 #  Tab de estado del run dentro del dashboard Streamlit.
 #
 #  Muestra el progreso de cada stage del pipeline y el estado general del
-#  procesamiento (pendientes, errores y completados), y ofrece el commit de la
-#  revisión de experienciadores (overlay → base) con recálculo downstream.
+#  procesamiento (pendientes, errores y completados). `render_experienciadores`
+#  pasa a la base la revisión de experienciadores (overlay), con recálculo de
+#  las etapas que dependen de ella; se muestra junto a la revisión de emociones.
 # ══════════════════════════════════════════════════════════════════════════════
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import streamlit as st
 
 from emoparse.app import actions as actions_layer
 from emoparse.app import data as data_layer
+from emoparse.app.components import run_selector
 
 
 def render(db_path: Path) -> None:
@@ -24,12 +26,11 @@ def render(db_path: Path) -> None:
     Muestra el estado general del pipeline y el detalle por stage,
     incluyendo pendientes, errores y completados.
     """
-    st.markdown("### Estado del run")
     st.markdown(
-        "<p style='color:var(--text-dim);font-size:0.88rem;'>"
-        "Vista read-only. El porcentaje se calcula sobre las unidades que "
-        "la stage alcanza. <code>fuera</code> indica exclusión por selector; "
-        "<code>n/a</code>, material al que la stage no aplica. Para reintentar errores, "
+        "<p style='color:var(--text-dim);font-size:0.98rem;'>"
+        "El porcentaje se calcula sobre las unidades que le tocan a cada etapa. "
+        "<code>fuera</code>: las excluyó un selector. <code>n/a</code>: la etapa no se aplica "
+        "a ese material. Para reintentar errores, "
         "ejecutá <code>emoparse retry --db [run] --stage [stage]</code>."
         "</p>",
         unsafe_allow_html=True,
@@ -47,8 +48,8 @@ def render(db_path: Path) -> None:
         st.markdown(
             """
         <div class='ep-card' style='border-left:3px solid var(--ok);'>
-            <p style='margin:0;color:var(--ok);font-family:"DM Mono",monospace;font-size:0.85rem;'>
-                ✓ Run completo. Todas las stages procesadas sin errores.
+            <p style='margin:0;color:var(--ok);font-family:var(--font-sans);font-size:0.98rem;'>
+                Corrida completa: todas las etapas terminaron sin errores.
             </p>
         </div>
         """,
@@ -58,7 +59,7 @@ def render(db_path: Path) -> None:
         st.markdown(
             f"""
         <div class='ep-card' style='border-left:3px solid {"var(--danger)" if total_failed else "var(--accent)"};'>
-            <p style='margin:0;font-family:"DM Mono",monospace;font-size:0.85rem;'>
+            <p style='margin:0;font-family:var(--font-sans);font-size:0.98rem;'>
                 <span style='color:var(--danger);'>{total_failed} errores</span>
                 <span style='color:var(--dim);'> · </span>
                 <span style='color:var(--accent);'>{total_pending} pendientes</span>
@@ -72,8 +73,8 @@ def render(db_path: Path) -> None:
 
     if sin_correr:
         st.markdown(
-            "<p style='color:var(--dim);font-size:0.8rem;margin:0 0 0.6rem;'>"
-            "Stages que no corrieron en este run: "
+            "<p style='color:var(--dim);font-size:0.94rem;margin:0 0 0.6rem;'>"
+            "Etapas que no se corrieron: "
             f"{', '.join(sin_correr)}."
             "</p>",
             unsafe_allow_html=True,
@@ -82,7 +83,7 @@ def render(db_path: Path) -> None:
     for s in statuses:
         _render_stage_row(s)
 
-    _render_experiencer_commit(db_path)
+    run_selector.render_detalle(db_path)
 
 
 def _render_stage_row(s: data_layer.StageStatus) -> None:
@@ -101,8 +102,8 @@ def _render_stage_row(s: data_layer.StageStatus) -> None:
         st.markdown(
             f"""
         <div style='display:flex;align-items:center;justify-content:space-between;
-                    padding:0.5rem 0.8rem;border-bottom:1px solid var(--border-soft);font-size:0.85rem;'>
-            <span style='color:var(--dim);font-family:DM Mono,monospace;'>{s.stage}{detalle}</span>
+                    padding:0.5rem 0.8rem;border-bottom:1px solid var(--border-soft);font-size:0.98rem;'>
+            <span style='color:var(--dim);font-family:var(--font-sans);'>{s.stage}{detalle}</span>
             <span class='badge badge-dim'>{etiqueta}</span>
         </div>
         """,
@@ -114,30 +115,30 @@ def _render_stage_row(s: data_layer.StageStatus) -> None:
     # El alcance decidido por selector y el material no aplicable se muestran
     # por separado: ninguno entra en el porcentaje, pero tienen causas distintas.
     na_html = (
-        f"<span style='color:var(--dim);font-family:DM Mono,monospace;font-size:0.78rem;'>"
+        f"<span style='color:var(--dim);font-family:var(--font-sans);font-size:0.92rem;'>"
         f"— {s.no_aplica} n/a</span>"
         if s.no_aplica
         else ""
     )
     scope_html = (
-        f"<span style='color:var(--warn);font-family:DM Mono,monospace;font-size:0.78rem;'>"
+        f"<span style='color:var(--warn);font-family:var(--font-sans);font-size:0.92rem;'>"
         f"◌ {s.fuera_alcance} fuera</span>"
         if s.fuera_alcance
         else ""
     )
     summary_html = (
-        f"<div style='display:flex;align-items:center;gap:0.8rem;font-size:0.85rem;'>"
-        f"<span style='font-family:DM Mono,monospace;color:var(--text);min-width:9rem;'>{s.stage}</span>"
+        f"<div style='display:flex;align-items:center;gap:0.8rem;font-size:0.98rem;'>"
+        f"<span style='font-family:var(--font-sans);color:var(--text);min-width:9rem;'>{s.stage}</span>"
         f"<span class='badge {_pct_badge(pct)}'>{pct}%</span>"
-        f"<span style='color:var(--ok);font-family:DM Mono,monospace;font-size:0.78rem;'>"
+        f"<span style='color:var(--ok);font-family:var(--font-sans);font-size:0.92rem;'>"
         f"✓ {s.completed}</span>"
-        f"<span style='color:var(--accent);font-family:DM Mono,monospace;font-size:0.78rem;'>"
+        f"<span style='color:var(--accent);font-family:var(--font-sans);font-size:0.92rem;'>"
         f"⏳ {s.pending}</span>"
-        f"<span style='color:var(--danger);font-family:DM Mono,monospace;font-size:0.78rem;'>"
+        f"<span style='color:var(--danger);font-family:var(--font-sans);font-size:0.92rem;'>"
         f"✗ {s.failed}</span>"
         f"{scope_html}"
         f"{na_html}"
-        f"<span style='color:var(--dim);font-size:0.74rem;'>{s.unidad}</span>"
+        f"<span style='color:var(--dim);font-size:0.88rem;'>{s.unidad}</span>"
         f"</div>"
     )
 
@@ -145,18 +146,18 @@ def _render_stage_row(s: data_layer.StageStatus) -> None:
         with st.expander("", expanded=False):
             st.markdown(summary_html, unsafe_allow_html=True)
             st.markdown(
-                "<p style='margin:0.6rem 0 0.3rem;font-size:0.78rem;color:var(--text-dim);'>"
+                "<p style='margin:0.6rem 0 0.3rem;font-size:0.92rem;color:var(--text-dim);'>"
                 f"Discursos con error (primeros {len(s.failed_codigos)}):"
                 "</p>",
                 unsafe_allow_html=True,
             )
             codigos_html = " ".join(
-                f"<code style='font-size:0.72rem;color:var(--danger);margin-right:0.4rem;'>{c}</code>"
+                f"<code style='font-size:0.86rem;color:var(--danger);margin-right:0.4rem;'>{c}</code>"
                 for c in s.failed_codigos
             )
             st.markdown(f"<div>{codigos_html}</div>", unsafe_allow_html=True)
             st.markdown(
-                "<p style='margin:0.6rem 0 0;font-size:0.75rem;color:var(--dim);'>"
+                "<p style='margin:0.6rem 0 0;font-size:0.89rem;color:var(--dim);'>"
                 f"Reintentar: <code>emoparse retry --stage {s.stage}</code>"
                 "</p>",
                 unsafe_allow_html=True,
@@ -180,20 +181,17 @@ def _pct_badge(pct: int) -> str:
     return "badge-err"
 
 
-def _render_experiencer_commit(db_path: Path) -> None:
+def render_experienciadores(db_path: Path) -> None:
     """Commit del overlay de experienciadores (revisión por emoción) → base.
 
     Materializa el experienciador revisado en `emociones.experienciador_canonico`
     e invalida characterizer/actants/judge de lo que cambió, para recálculo en la
     próxima corrida.
     """
-    st.markdown("<hr class='ep-divider'>", unsafe_allow_html=True)
-    st.markdown("#### Revisión de experienciadores")
-
     commit_flash = st.session_state.pop("_exp_commit_flash", None)
     if commit_flash is not None:
         st.success(
-            f"Commit: {commit_flash['emociones']} emociones, "
+            f"Se pasaron {commit_flash['emociones']} emociones, "
             f"{commit_flash['changed']} cambiadas, "
             f"{commit_flash['invalidated']} marcadas para recálculo "
             f"(characterizer / actants), "
@@ -201,7 +199,7 @@ def _render_experiencer_commit(db_path: Path) -> None:
         )
 
     if st.button(
-        "Commit revisión → base (propagar a downstream)",
+        "Pasar las correcciones a la corrida",
         key="commit_exp_btn",
         help=(
             "Materializa el experienciador revisado por emoción (overlay) en "
@@ -215,10 +213,10 @@ def _render_experiencer_commit(db_path: Path) -> None:
             st.session_state["_exp_commit_flash"] = res
             st.rerun()
         except (FileNotFoundError, RuntimeError) as e:
-            st.error(f"No pude commitear: {e}")
+            st.error(f"No se pudieron pasar: {e}")
     st.caption(
-        "El commit propaga la revisión humana a characterizer / actants / judge "
+        "Este paso propaga la revisión humana a characterizer / actants / judge "
         "(que prefieren el canónico) e invalida sus salidas para las emociones "
         "que cambiaron, de modo que se recalculen en la próxima corrida. La "
-        "agrupación de marcas y referentes se revisa en la tab Referentes."
+        "agrupación de marcas y referentes se revisa en Referentes."
     )

@@ -1,0 +1,17 @@
+# llama-server con el que se midió el módulo. No modifica el config.yaml del proyecto.
+models:
+  gemma4-31b-valoracion:
+    backend: llama_server
+    path: ${EMOPARSE_MODELS_DIR:-models}/gemma-4-31B-it-Q4_K_M.gguf
+    base_url: http://127.0.0.1:8080
+    context_length: 4096
+    n_gpu_layers: -1
+    server_parallel: 1
+    cont_batching: true
+    cache_reuse: 0
+    cache_type_k: f16
+    cache_type_v: f16
+    reasoning_off: true
+pipeline:
+  stages: {}
+  parallel: 1

@@ -17,7 +17,7 @@
 <header class="masthead">
 <h1 class="titulo"><a href="index.html">EmoParse</a></h1>
 <p class="bajada">Análisis semiótico de emociones en discursos</p>
-<p class="sello"><span>v0.7.0</span><span>Beta</span><span>Licencia MIT</span></p>
+<p class="sello"><span>v0.8.0</span><span>Beta</span><span>Licencia MIT</span></p>
 </header>
 <nav aria-label="Navegación del sitio" class="nav">
 <h2>Secciones</h2>
@@ -27,6 +27,7 @@
 <li><a href="pipeline.html">Cómo funciona</a></li>
 <li><a aria-current="page" href="periodistico.html">Artículos</a></li>
 <li><a href="digital.html">Posts y redes</a></li>
+      <li><a href="posicionamientos.html">Posicionamientos</a></li>
 <li><a href="tablero.html">El tablero</a></li>
 <li><a href="empezar.html">Empezar</a></li>
 <li><a href="comandos.html">Comandos</a></li>
@@ -85,7 +86,7 @@ las personas o instituciones presentadas como fuentes. Una emoción citada se at
 enuncia o al actor del que esa voz habla. La evidencia permanece vinculada al párrafo para que la
 atribución pueda revisarse.</p>
 <h2 id="emociones"><span class="num">5</span>Emociones, evaluaciones y citas</h2>
-<p>Cada registro emocional reúne una categoría, un experienciador, una fuente, un modo de existencia y
+<p>Cada registro emocional reúne una categoría, un experienciador, una fuente, un estatuto de realización y
 la marca textual que sostiene la lectura. En artículos periodísticos, la alternancia de voces ocupa
 un lugar central en esa reconstrucción.</p>
 <div class="nota">
@@ -116,15 +117,25 @@ cuerpo.</p>
 filtrada, vacía o ya presente en el CSV no consume el límite.</p>
 <p>La preparación de la base permite revisar la ingesta y la segmentación antes de ejecutar modelos:</p>
 <pre><code>emoparse run \
+  --config config.yaml \
   --input data/articulos.csv \
-  --db runs/articulos.sqlite \
+  --run-id articulos \
   --genre articulo_periodistico \
   --prepare-only</code></pre>
 <p>El <a href="https://github.com/alexdcolman/EmoParse/blob/main/tutorial/tutorial_articulo_periodistico.md">tutorial de artículos periodísticos</a>
 recorre la instalación, la corrida, la revisión y la exportación.</p>
 <h2 id="revision"><span class="num">7</span>Revisar, comparar y exportar</h2>
-<p>El tablero presenta la metadata editorial junto al texto. Las vistas permiten recorrer emociones
-por artículo, actor, categoría y foria, revisar los vínculos y volver al párrafo original.</p>
+<p>El tablero presenta la metadata editorial junto al texto. Las páginas permiten recorrer emociones
+por artículo, actor, categoría y foria, revisar los vínculos y volver al párrafo original. El recorte
+puede limitarse a un medio, una sección o una firma.</p>
+<figure>
+<div class="marco"><img src="assets/img/revisar-articulo.png" alt="Página «Revisar emociones» en una nota: el título, los datos de medio, sección, volanta y autoría, y el primer párrafo con su emoción."></div>
+<figcaption>Revisión de una nota, con sus datos editoriales. Corpus de demostración: el medio, la firma
+y los hechos son ficticios.</figcaption>
+</figure>
+<p>Cuando interesa qué se valora y quién lo hace, se puede sumar el análisis de
+<a href="posicionamientos.html">posicionamientos</a>, que registra por separado la voz de quien escribe
+y las voces citadas.</p>
 <p>La exportación conserva las tablas analíticas y agrega la metadata del género en un archivo
 separado. Los cruces por medio, sección, firma o tipo de pieza quedan disponibles para el análisis
 del corpus.</p>

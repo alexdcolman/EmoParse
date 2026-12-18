@@ -150,7 +150,7 @@ emoparse acquire --source csv --input dataset_ajeno.csv \
 El JSONL resultante se analiza con:
 
 ```bash
-emoparse run --genre tuit --input data/corpus.jsonl
+emoparse run --config config.yaml --genre tuit --input data/corpus.jsonl --run-id corpus
 ```
 
 En Mastodon, los handles de cuentas locales de la instancia se califican como `usuario@dominio`, de
@@ -202,3 +202,13 @@ antecedentes, cita y repost.
 Los archivos se escriben bajo `data/golden_v2/context/` y no se versionan. El corpus origen no se
 modifica. Las respuestas posteriores al post analizado quedan fuera del alcance porque no forman
 parte del contexto disponible al momento de publicación.
+
+## Constructor de corpus de investigación
+
+En el tablero, **Taller, Adquirir corpus** prepara un plan JSON para
+combinar cuentas públicas, palabras completas, hashtags, expresiones exactas,
+intervalos de fechas y límites de adquisición, o seleccionar secciones de
+Página/12 y términos en títulos/cuerpos. Se ejecuta con
+`scripts/adquirir_corpus.py --plan <archivo>`; `--dry-run` valida sin red.
+Conserva salida incremental y un informe de cobertura/selección por corrida.
+Una selección temporal no garantiza recuperación histórica exhaustiva.

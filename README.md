@@ -1,8 +1,8 @@
-# EmoParse v0.7.0
+# EmoParse v0.8.0
 
 > Análisis de emociones en discursos con modelos de lenguaje locales.
 
-EmoParse procesa corpus de discursos presidenciales, artículos periodísticos y posts y devuelve, para cada unidad de análisis, una caracterización semiótica de las emociones que la atraviesan: qué actor las experimenta, en qué modo de existencia, con qué foria (la orientación entre lo agradable y lo desagradable), dominancia, intensidad, duración, temporalidad histórica y aspecto gramatical, y cuál es la fuente que la desencadena. Opcionalmente realiza un análisis actancial de cada emoción (mediador, verificadores normativo y observacional, operador de modificación y polaridad) y homogeneiza actores y emociones para habilitar el análisis agregado del corpus.
+EmoParse procesa corpus de discursos presidenciales, artículos periodísticos y posts y devuelve, para cada unidad de análisis, una caracterización semiótica de las emociones que la atraviesan: qué actor las experimenta, si el discurso las presenta como realizadas, con qué foria (la orientación entre lo agradable y lo desagradable), dominancia, intensidad, duración, temporalidad histórica y aspecto gramatical, y cuál es la fuente que la desencadena. Opcionalmente realiza un análisis actancial de cada emoción (mediador, verificadores normativo y observacional, operador de modificación y polaridad) y homogeneiza actores y emociones para habilitar el análisis agregado del corpus. También puede registrar **posicionamientos**: quién valora qué, a favor o en contra, y con qué palabras.
 
 EmoParse incluye tres géneros. `discurso_presidencial` trabaja por frases; `articulo_periodistico` trabaja por párrafos y conserva el contexto editorial; `tuit` trata cada post como un enunciado compuesto por texto, hashtags, menciones, emojis, tecnografismos e imágenes, preserva la estructura conversacional y agrega análisis de redes. Ver [Artículo periodístico](#artículo-periodístico) y [Género tuit](#género-tuit-discurso-nativo-digital).
 
@@ -13,13 +13,13 @@ Está pensado para investigadores en lingüística, semiótica, ciencias del len
 - **Local-first**: el recorrido predeterminado usa modelos locales, dentro del proceso con llama.cpp, mediante `llama-server` o vía LM Studio. También puede usar OpenAI o Anthropic de forma explícita por stage; en ese caso los prompts de esas stages se envían al proveedor remoto.
 - **Extensible**: el pipeline (la cadena de etapas del análisis) está organizado como un grafo declarativo; sumar géneros, fuentes de adquisición o agentes es código aislado. La arquitectura completa está en [`docs/arquitectura.md`](docs/arquitectura.md), el mapa de extensiones en [`docs/puntos_de_extension.md`](docs/puntos_de_extension.md) y los diagnósticos habituales en [`docs/solucion_de_problemas.md`](docs/solucion_de_problemas.md).
 
-![Curva emocional de un discurso: cada emoción ubicada en el punto donde aparece, coloreada por foria](docs/img/readme/curva-emocional.png)
+![Evolución emocional de tres discursos: barras eufóricas hacia arriba, disfóricas hacia abajo y una línea con la inclinación de cada tramo](docs/assets/img/evolucion.png)
 
-*Curva emocional de un discurso, con las emociones ordenadas por foria dominante.*
+*Evolución emocional de tres discursos. Salvo indicación, las capturas usan textos ficticios, escritos para la demostración.*
 
 ---
 
-> 📖 **[Documentación completa (v0.7.0) →](https://alexdcolman.github.io/EmoParse/)**
+> 📖 **[Documentación completa (v0.8.0) →](https://alexdcolman.github.io/EmoParse/)**
 
 ---
 
@@ -41,11 +41,11 @@ python -m venv .venv
 source .venv/bin/activate   # Linux/macOS
 # .venv\Scripts\activate    # Windows
 
-# Instalación con backend local + dashboard + scraping
+# Instalación con backend local + tablero + scraping
 pip install -e ".[llamacpp,ui,scraping]"
 ```
 
-Los extras disponibles son `llamacpp`, `lmstudio`, `ui`, `nlp`, `scraping`, `scraping_selenium`, `bluesky` (adquisición de posts vía AT Protocol; Mastodon no requiere extra), `techno` (parsing de emojis con secuencias compuestas), `network` (análisis de redes), `embeddings` (agrupamiento semántico de textos), `analytics`, `agents`, `data`, `utils`, `dev` y `all`. Ver el detalle en la documentación.
+Los extras disponibles son `llamacpp`, `lmstudio`, `ui`, `informes` (Word e imágenes), `nlp`, `scraping`, `scraping_selenium`, `bluesky` (adquisición de posts vía AT Protocol; Mastodon no requiere extra), `techno` (parsing de emojis con secuencias compuestas), `network` (análisis de redes), `embeddings` (agrupamiento semántico de textos), `analytics`, `agents`, `data`, `utils`, `dev` y `all`. Ver el detalle en la documentación.
 
 La etapa `modalidad` usa spaCy (extra `nlp`) y un modelo en español; instalalo una vez con:
 
@@ -136,6 +136,8 @@ emoparse run \
 emoparse app
 ```
 
+Para ver el tablero sin modelos ni placa de video, el repositorio incluye un ejemplo ya analizado: ver [Posicionamientos](#posicionamientos).
+
 El input mínimo es un CSV con columnas `codigo` (identificador único) y `contenido` (texto). Si un corpus tabular viene de otro sistema con nombres de columnas, delimitador, codificación o fila de encabezado diferentes, se puede diagnosticar con `emoparse doctor`, generar una propuesta editable con `emoparse ingest-map` y pasar ese YAML a `run --mapping`. El diagnóstico no modifica el corpus y las columnas que no se mapean se conservan como metadata del input.
 
 EmoParse también incluye un scraper para Casa Rosada:
@@ -162,8 +164,9 @@ Para corridas largas, `--budget-tokens N` fija un techo acumulado de tokens nuev
 ## Comandos disponibles
 
 ```
-emoparse app         Abre el dashboard de revisión y visualización
+emoparse app         Abre el tablero
 emoparse run         Ejecuta el pipeline completo
+emoparse valorar     Suma posicionamientos (quién valora qué) a una corrida existente
 emoparse server      Prepara, comprueba o lanza llama-server desde el config
 emoparse doctor      Diagnostica un CSV de terceros sin modificarlo
 emoparse ingest-map  Propone un mapping YAML editable para un CSV de terceros
@@ -171,10 +174,13 @@ emoparse scrape      Adquiere discursos y artículos desde una fuente registrada
 emoparse acquire     Adquiere posts (Bluesky, Mastodon, X API, dumps JSONL/CSV) a un corpus incremental
 emoparse cite-corpus Construye una SQLite satélite desde relaciones estructurales entre posts
 emoparse follows     Adquiere el grafo de seguimiento entre las cuentas del corpus
+emoparse informe     Escribe un informe con reglas, donde cada cifra lleva a sus textos
+emoparse precios     Lista o actualiza los precios de los modelos externos
 emoparse network     Construye y analiza las redes de un run (interacción, similitud, semántica)
 emoparse eval        Evaluación de validez: golden sets, acuerdo inter-anotador, controles
 emoparse status      Resumen pending/failed/completed por stage
 emoparse inspect     Estado completo de un discurso particular
+emoparse rehacer     Rehace una etapa con otra versión de sus prompts, en una corrida aparte
 emoparse retry       Limpia errores para reintentar
 emoparse validate    Corre los validadores semióticos sobre las emociones
 emoparse modalidad   Clasifica la modalidad referencial de los vínculos (sin LLM)
@@ -195,25 +201,78 @@ Las flags globales `-v` / `-q` regulan el detalle en consola. Además, cada corr
 
 ---
 
+## El tablero
+
+`emoparse app` abre una aplicación en el navegador que lee las corridas. La portada propone preguntas y cada una lleva a la página que la responde. Un mismo **recorte** del corpus (período, cuenta, hilo, hashtag, medio, sección, tipo de discurso o textos elegidos) rige todas las páginas.
+
+| Sección | Qué contiene |
+|---|---|
+| **Emociones** | Evolución, quién siente qué, perfiles, foria e intensidad, co-ocurrencias |
+| **Posicionamientos** | Qué se valora, coincidencias y conflictos, emoción y posición, temas |
+| **Redes y circulación** | Redes por interacción, contenido, historia emocional o posiciones; hilos y citas, hashtags, marcas del dispositivo |
+| **Leer y buscar** | Búsqueda en contexto, simulacros, tabla con exportación |
+| **Revisar** | Emociones, referentes, enunciación, deixis, posiciones, objetos, muestra para dos revisores |
+| **Informes** | Resultados escritos con reglas, con gráficos explicados; descarga en HTML, Word, imágenes y CSV |
+| **Taller** | Comparar modelos y corridas, ver y editar los prompts, comparar antes y después |
+| **La corrida** | Estado por etapa, alertas, armado de comandos |
+
+Las correcciones se guardan aparte de lo que produjo el modelo y se pueden revertir. El color codifica la foria en todas las páginas: verde petróleo eufórica, rojo ladrillo disfórica, ocre ambifórica, gris oliva afórica. El recorrido completo está en [El tablero](https://alexdcolman.github.io/EmoParse/tablero.html).
+
+**Informes.** `emoparse informe --db runs/mi_run.sqlite --plantilla panorama` escribe un informe sin usar un modelo: el mismo recorte da siempre el mismo texto. Cada cifra lleva a los textos que la sostienen, y cada gráfico explica cómo se lee, qué muestra y qué no permite concluir. Word y las imágenes requieren el extra `informes`.
+
+**Mejorar un resultado.** Desde la página donde se ve un error, «De dónde sale» lleva al prompt, la heurística o la ontología que lo produjo. El texto se modifica en una versión con nombre, se prueba en algunos textos con `emoparse rehacer` y se compara en «Antes y después». La corrida original no cambia. Una versión también puede usarse en una corrida entera con `emoparse run --con-version NOMBRE`.
+
+---
+
+## Posicionamientos
+
+Para cada párrafo o post, registra quién valora qué, con qué orientación, por qué y en qué palabras. Por ejemplo, en «La devaluación es una propuesta cortoplacista» registra a quien enuncia, en contra de la devaluación.
+
+El repositorio trae doce párrafos de discursos oficiales ya analizados. Para verlos en el tablero alcanza con el extra `ui`, sin modelos ni placa de video:
+
+```bash
+emoparse run --config config.example.yaml \
+  --input data/ejemplos/posicionamientos/discursos.csv \
+  --genre discurso_presidencial --run-id ejemplo --prepare-only
+
+emoparse valorar --db runs/ejemplo.sqlite \
+  --importar data/ejemplos/posicionamientos/resultados
+
+emoparse app
+```
+
+![Qué se valora: objetos en contra hacia la izquierda y a favor hacia la derecha](docs/assets/img/que-se-valora.png)
+
+*El ejemplo incluido. Doce discursos presidenciales de 2026, según Casa Rosada.*
+
+Para un corpus propio hacen falta `llama-server`, Gemma 4 31B (`gemma-4-31B-it-Q4_K_M.gguf`, unos 19 GB) y una placa de 24 GB. Tarda cerca de un minuto por unidad y se puede interrumpir:
+
+```bash
+python -m emoparse.valoracion preparar     # una sola vez
+emoparse valorar --db runs/mi_run.sqlite --binario ~/tools/llama.cpp/build/bin/llama-server
+```
+
+En 36 unidades nuevas encontró 63 de 74 valoraciones (85 %) y se equivocó en 2 de las 78 posiciones propuestas. La revisión fue asistida por un modelo y no equivale a una anotación humana independiente. El error típico es la voz: en una cita donde no se nombra a quien habla, la posición puede quedar atribuida a otro. El [instructivo](tutorial/tutorial_posicionamientos.md) recorre el proceso y muestra casos reales, incluidos los que salen mal.
+
+---
+
 ## Foco de análisis, referentes y deixis
 
 Por defecto `emoparse run` detecta emociones de todos los experienciadores. Para acotar el análisis a ciertos roles, `run` acepta `--enunciador`, `--enunciatarios` y `--actores` (combinables).
 
-Las marcas discursivas de actores, experienciadores y fuentes se agrupan en una base de menciones y se vinculan a **referentes canónicos** (la unidad bajo la cual convergen las distintas expresiones que remiten a lo mismo: "el presidente", "Milei", "el jefe de Estado"). El agrupamiento es automático y conservador (correferencia léxica, inferencia dominante del modelo, deixis de 1ª persona y match contra una base de referentes conocidos), de modo que es preferible que queden casi-duplicados sin unir antes que fusionar dos referentes distintos. La revisión humana (agrupar, aceptar, reasignar, mergear, asignar semas) vive en la tab **Referentes**.
+Las marcas discursivas de actores, experienciadores y fuentes se agrupan en una base de menciones y se vinculan a **referentes canónicos** (la unidad bajo la cual convergen las distintas expresiones que remiten a lo mismo: "el presidente", "Milei", "el jefe de Estado"). El agrupamiento es automático y conservador (correferencia léxica, inferencia dominante del modelo, deixis de 1ª persona y match contra una base de referentes conocidos), de modo que es preferible que queden casi-duplicados sin unir antes que fusionar dos referentes distintos. La revisión humana (agrupar, aceptar, reasignar, fusionar, asignar semas) está en **Revisar, Referentes**.
 
-Una emoción nunca agrupa dos o más experienciadores: si más de un actor la experimenta, se desdobla en una emoción por experienciador, cada una con su propio modo de existencia. La **fuente**, en cambio, puede combinar entidades sin multiplicar simulacros: "libertarios, radicales y macristas" desencadena una sola indignación con sus tres referentes resueltos juntos. Esa resolución vive en un único módulo que comparten el pipeline, el dashboard y el export.
+Una emoción nunca agrupa dos o más experienciadores: si más de un actor la experimenta, se desdobla en una emoción por experienciador, cada una con su propio estatuto de realización. La **fuente**, en cambio, puede combinar entidades sin multiplicar simulacros: "libertarios, radicales y macristas" desencadena una sola indignación con sus tres referentes resueltos juntos. Esa resolución vive en un único módulo que comparten el pipeline, el tablero y la exportación.
 
-Para revisar a escala, la tab **Referentes** incluye **acciones masivas** (aceptar/rechazar en lote filtrando por estado, modalidad, función y referentes) y **fusiones sugeridas**: un detector de casi-duplicados por bloques y similitud léxica, opcionalmente semántica, que propone grupos para fusionar con revisión humana, sin pasar toda la base por un modelo de lenguaje.
+Para revisar a escala, esa página incluye **acciones masivas** (aceptar/rechazar en lote filtrando por estado, modalidad, función y referentes) y **fusiones sugeridas**: un detector de casi-duplicados por bloques y similitud léxica, opcionalmente semántica, que propone grupos para fusionar con revisión humana, sin pasar toda la base por un modelo de lenguaje.
 
-![Tab Referentes con el panel de fusiones sugeridas](docs/img/readme/tab-referentes.png)
+![Revisar referentes, con el panel de fusiones sugeridas](docs/assets/img/revisar-referentes.png)
 
 La etapa `enunciation` resuelve el enunciador antes del análisis principal: en géneros clásicos, un sub-paso con prompt mínimo devuelve su denominación normalizada ("el presidente Javier Milei" → "Javier Milei"); en el género `tuit` el enunciador es la cuenta autora del post, sin inferencia. Con el enunciador fijado, el prompt principal identifica enunciatarios, auditorio y colectivos de identificación, siempre como referentes concretos y nunca como etiquetas de rol. Una base persistida (`knowledge/enunciacion_kb.json`) acumula el repertorio conocido de cada enunciador y entra como contexto en corridas futuras, con libertad del modelo para proponer identificaciones nuevas.
 
-La etapa opcional `deixis` resuelve las marcas de 1ª y 2ª persona ("yo", "nosotros", "veamos") a los referentes concretos identificados por `enunciation`, con asignación posiblemente múltiple. Sus sugerencias se revisan en la tab **Deixis**, que las inscribe en la marca sin decidir por sí sola: como una marca pertenece a toda la unidad, qué referente rige cada simulacro se decide por emoción y por rol.
+La etapa opcional `deixis` resuelve las marcas de 1ª y 2ª persona ("yo", "nosotros", "veamos") a los referentes concretos identificados por `enunciation`, con asignación posiblemente múltiple. Sus sugerencias se revisan en **Revisar, Deixis**, que las inscribe en la marca sin decidir por sí sola: como una marca pertenece a toda la unidad, qué referente rige cada simulacro se decide por emoción y por rol.
 
 La etapa opcional `modalidad` clasifica **cómo** se sostiene cada vínculo marca ↔ referente. Usa cuatro modalidades: `designacion` (nombra o categoriza directamente), `referencia_gramatical` (deixis o morfología), `predicacion` (la construcción verbal construye como referente un evento, proceso o estado) e `identificacion_inferencial` (identificación semántica o discursiva suficientemente sostenida). Un pre-pass con spaCy resuelve solo los casos seguros y el modelo interviene en los ambiguos. Si ninguna modalidad sostiene legítimamente una arista, queda señalada para revisión upstream en lugar de forzar una clasificación.
-
-El dashboard incluye además tabs de **Búsqueda** (por texto o por selección de emoción/actor/experienciador/fuente), **Co-ocurrencia** de emociones y **Simulacros** (reconstrucción de cada emoción con sus funciones actanciales). También puede **comparar modelos** entre runs del mismo corpus: muestra el routing efectivamente observado, señala si una stage mezcló modelos y, cuando existe una referencia de evaluación, reúne sus métricas sin reescribir las salidas analíticas.
 
 ---
 
@@ -230,14 +289,15 @@ emoparse scrape --source pagina12 --max 24 \
 emoparse run --config config.yaml \
   --input data/articulos.csv \
   --genre articulo_periodistico \
-  --db runs/articulos.sqlite \
+  --run-id articulos \
   --prepare-only
 
 # 3. Ejecutar las etapas elegidas
 emoparse run --config config.yaml \
   --input data/articulos.csv \
   --genre articulo_periodistico \
-  --db runs/articulos.sqlite \
+  --run-id articulos \
+  --resume \
   --stages summarizer,metadata,enunciation,emotions,explode_emotions,normalize_emotions,characterizer
 ```
 
@@ -274,13 +334,11 @@ Qué agrega el género respecto del pipeline clásico:
 - **`vision_describe`** (opcional): describe las imágenes adjuntas con un modelo de visión y esa descripción entra como contexto del análisis emocional.
 - **Ontología ampliada**: emociones del discurso político en redes (burla, hartazgo, vergüenza ajena, diversión) restringidas por género sobre una base compartida.
 
-![Tab Hilos: el árbol conversacional con la foria de cada post](docs/img/readme/tab-hilos.png)
+![Hilos y citas: el árbol conversacional con la foria de cada post](docs/assets/img/hilos.png)
 
-**Redes.** `emoparse network` construye los grafos de interacción (reply, mención, RT, cita, co-hashtag), calcula métricas por nodo y comunidades (con semilla fija, reproducible), los acopla al análisis emocional y exporta a GEXF para Gephi. El acoplamiento incluye perfiles fóricos por comunidad, matrices de transición fórica padre→respuesta y, con `--flujo`, el contagio por tipo de emoción y la transición partida intra/inter comunidad. Con `--similitud` agrupa los simulacros por parecido entre sus componentes y con `--semantico` agrupa los posts por contenido; ambos valen para cualquier género, así que también sirven para corpus de discursos. `emoparse follows` adquiere aparte el grafo de seguimiento entre las cuentas del corpus.
+**Redes.** El tablero calcula al abrir la página las redes de interacción, de historia emocional y de posiciones, con sus comunidades. `emoparse network` sirve para lo demás: calcula métricas por nodo con semilla fija, perfiles fóricos por comunidad y matrices de transición padre→respuesta; con `--flujo`, el contagio por tipo de emoción; con `--semantico`, prepara el parecido de contenido, y con `--export-dir` exporta a GEXF para Gephi. El parecido entre simulacros y entre contenidos vale para cualquier género. `emoparse follows` adquiere aparte el grafo de seguimiento entre las cuentas del corpus.
 
-![Tab Red: comunidades de interacción con su perfil emocional](docs/img/readme/tab-red.png)
-
-**Dashboard.** Cuando el run contiene posts aparecen las tabs 🧵 Hilos y citas (el árbol conversacional con la foria de cada post y el citado embebido, más una vista de todas las citas y reposts del corpus con su operación de redocumentación), 🕸 Red, #️⃣ Hashtags (distribución de funciones y drill-down por uso) y ✳ Tecno (usos en contexto de menciones, tecnografismos y links, y frases por emoji). Una sección **⚙ Ejecutar** arma los comandos de CLI desde controles, para copiar y pegar. Las tabs generales se adaptan: la curva emocional se ve por defecto como evolución de la conversación pública, la co-ocurrencia y la timeline se filtran por hilo o hashtag, y la revisión muestra cada post con sus tecnolingüísticos y su media. En todo el dashboard el color codifica la foria (verde petróleo eufórica, rojo ladrillo disfórica, ocre ambifórica, gris oliva afórica), con una leyenda fija que lo recuerda.
+![Red de interacción entre cuentas, con el color según la comunidad](docs/assets/img/redes.png)
 
 La adquisición respeta los términos de cada plataforma e incluye seudonimización opcional (`--pseudonymize`) con alias estables que preservan la estructura de hilos y redes. Ver `src/emoparse/acquisition/README.md` para las consideraciones éticas.
 
@@ -298,7 +356,7 @@ La suite ordinaria no requiere GPU, red ni un modelo real. Los contratos permane
 integración; el andamio se ejecuta y se informa sin bloquear cambios internos deliberados.
 
 ```bash
-python -m pip install -e ".[dev,scraping]"
+python -m pip install -e ".[dev,scraping,ui,informes,network]"
 
 ruff check src tests scripts
 ruff format --check src tests scripts
